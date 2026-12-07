@@ -5,6 +5,7 @@ import glob
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from warnings import warn
 
 import awkward as ak
 import awkward.contents
@@ -19,6 +20,9 @@ from pybes3.kernels._io import RawFileReader
 
 _info_tables: dict[str, np.ndarray] | None = None
 
+# The event header belongs to the event fragment header, not to a sub-detector.
+_HEADER_FIELD = "header"
+
 _RAW_FIELDS = [
     "cgem",
     "mdc",
@@ -31,6 +35,12 @@ _RAW_FIELDS = [
     "zdd",
     "mc",
 ]
+
+# Every name accepted by `filter_name`, in output order.
+_AVAILABLE_FIELDS = (_HEADER_FIELD, *_RAW_FIELDS)
+
+# Deprecated field names still accepted by `filter_name`, mapped to their canonical field.
+_DEPRECATED_FIELDS = {"evt_header": _HEADER_FIELD}
 
 # Fields whose kernel payload is `(offsets, {column: array})`, wrapped into a list of records.
 _RECORD_FIELDS = frozenset({"cgem", "mdc", "tof", "lumi", "emc", "muc", "trigGTD", "mc"})
@@ -54,13 +64,13 @@ class BesFlag(enum.IntEnum):
 def _raw_dict_to_ak(raw_dict: dict[str, object]) -> ak.Array:
     contents = {}
 
-    for field_name in ["evt_header", *_RAW_FIELDS]:
+    for field_name in _AVAILABLE_FIELDS:
         if field_name not in raw_dict:
             continue
 
         org_data = raw_dict[field_name]
 
-        if field_name == "evt_header":
+        if field_name == _HEADER_FIELD:
             contents[field_name] = awkward.contents.RecordArray(
                 [awkward.contents.NumpyArray(i) for i in org_data.values()],
                 list(org_data.keys()),
@@ -327,13 +337,18 @@ class RawBinaryReader:
         Parameters:
             entry_start (int, optional): The starting entry to read. Defaults to 0.
             entry_stop (int, optional): The stopping entry to read. Defaults to `None`, which means read all entries. `-1` is accepted as an alias of `None`.
-            filter_name (Union[str, list, None], optional): A filter to select specific fields to read. Defaults to `None`, which means read all fields.
+            filter_name (Union[str, list, None], optional): A filter to select specific fields to read.
+                The available fields are `header`, `cgem`, `mdc`, `tof`, `lumi`, `emc`, `muc`,
+                `trigGTD`, `hlt`, `zdd` and `mc`, and `header` is returned only when it is part
+                of the selection. `evt_header` is accepted as a deprecated alias of `header`.
+                Defaults to `None`, which means read all fields.
 
         Returns:
             An Awkward Array containing the read data.
 
         Raises:
-            ValueError: If `entry_start` is negative or the file is closed.
+            ValueError: If `entry_start` is negative, the file is closed, or `filter_name`
+                does not match any available field.
         """
         start, stop = _normalize_range(self.entries, entry_start, entry_stop)
         fields = _select_fields(filter_name)
@@ -357,14 +372,19 @@ class RawBinaryReader:
             step_size (int, optional): Number of entries per batch. Defaults to 5000.
             entry_start (int, optional): The first entry to read. Defaults to 0.
             entry_stop (int, optional): The entry to stop at. Defaults to `None`, which means read until the end.
-            filter_name (Union[str, list, None], optional): A filter to select specific fields to read. Defaults to `None`, which means read all fields.
+            filter_name (Union[str, list, None], optional): A filter to select specific fields to read.
+                The available fields are `header`, `cgem`, `mdc`, `tof`, `lumi`, `emc`, `muc`,
+                `trigGTD`, `hlt`, `zdd` and `mc`, and `header` is returned only when it is part
+                of the selection. `evt_header` is accepted as a deprecated alias of `header`.
+                Defaults to `None`, which means read all fields.
             report (bool, optional): If `True`, yield `(start, stop, array)` tuples. Defaults to `False`.
 
         Returns:
             An iterator of Awkward Arrays, or of `(start, stop, array)` tuples.
 
         Raises:
-            ValueError: If `step_size` is not a positive integer.
+            ValueError: If `step_size` is not a positive integer or `filter_name` does not
+                match any available field.
         """
         if not isinstance(step_size, (int, np.integer)) or step_size <= 0:
             raise ValueError(f"step_size must be a positive integer, got {step_size!r}")
@@ -473,9 +493,49 @@ def _normalize_range(
 def _select_fields(filter_name: str | list | None) -> list[str]:
     """
     Resolve `filter_name` into the list of fields to read.
+
+    Deprecated field names are still matched, so globs and regexes keep their meaning,
+    and the matching field is replaced by its canonical name with a warning.
+
+    Parameters:
+        filter_name (Union[str, list, None]): The filter to resolve. Deprecated field
+            names are accepted and mapped to their canonical field.
+
+    Returns:
+        The canonical field names, in output order.
+
+    Raises:
+        ValueError: If `filter_name` does not select any available field.
+
+    Warns:
+        DeprecationWarning: If `filter_name` contains a deprecated field name.
     """
     filter_func = regularize_filter(filter_name)
-    return [field for field in _RAW_FIELDS if filter_func(field)]
+    selected = {field for field in _AVAILABLE_FIELDS if filter_func(field)}
+
+    # A deprecated name that selects nothing new was already covered by its canonical
+    # field, so a filter like `None` or `"*"` never warns.
+    if not callable(filter_name):
+        for deprecated, canonical in _DEPRECATED_FIELDS.items():
+            if filter_func(deprecated) and canonical not in selected:
+                warn(
+                    f"`{deprecated}` is deprecated and will be removed in future versions. "
+                    f"Use `{canonical}` instead.",
+                    DeprecationWarning,
+                    stacklevel=3,  # warn -> _select_fields -> public API -> user code
+                )
+                selected.add(canonical)
+
+    fields = [field for field in _AVAILABLE_FIELDS if field in selected]
+
+    if len(fields) == 0:
+        available = ", ".join(_AVAILABLE_FIELDS)
+        raise ValueError(
+            f"filter_name {filter_name!r} does not match any available field; "
+            f"available fields are: {available}"
+        )
+
+    return fields
 
 
 def _resolve_files(files: str | Path | list[str | Path]) -> list[str]:
@@ -550,7 +610,11 @@ def concatenate_raw(
         files (str | Path | list[str | Path]): files to be read.
         entry_start (int, optional): The first entry to read across all files. Defaults to 0.
         entry_stop (int, optional): The entry to stop at across all files. Defaults to `None`, which means read until the end.
-        filter_name (Union[str, list, None], optional): A filter to select specific fields to read. Defaults to `None`, which means read all fields.
+        filter_name (Union[str, list, None], optional): A filter to select specific fields to read.
+            The available fields are `header`, `cgem`, `mdc`, `tof`, `lumi`, `emc`, `muc`,
+            `trigGTD`, `hlt`, `zdd` and `mc`, and `header` is returned only when it is part of the
+            selection. `evt_header` is accepted as a deprecated alias of `header`. Defaults to
+            `None`, which means read all fields.
         workers (int, optional): Number of files to read concurrently. Defaults to 1.
         verbose (bool, optional): Show reading process. Defaults to `False`.
 
@@ -558,10 +622,14 @@ def concatenate_raw(
         Concatenated raw data array.
 
     Raises:
-        ValueError: If no valid raw file is found or `workers` is not positive.
+        ValueError: If no valid raw file is found, `workers` is not positive, or `filter_name`
+            does not match any available field.
     """
     if workers <= 0:
         raise ValueError(f"workers must be a positive integer, got {workers}")
+
+    # reject an unmatched filter before touching any file
+    _select_fields(filter_name)
 
     paths = _resolve_files(files)
     if len(paths) == 0:
@@ -646,7 +714,11 @@ def iterate_raw(
         step_size (int, optional): Number of entries per batch. Defaults to 5000.
         entry_start (int, optional): The first entry to read across all files. Defaults to 0.
         entry_stop (int, optional): The entry to stop at across all files. Defaults to `None`, which means read until the end.
-        filter_name (Union[str, list, None], optional): A filter to select specific fields to read. Defaults to `None`, which means read all fields.
+        filter_name (Union[str, list, None], optional): A filter to select specific fields to read.
+            The available fields are `header`, `cgem`, `mdc`, `tof`, `lumi`, `emc`, `muc`,
+            `trigGTD`, `hlt`, `zdd` and `mc`, and `header` is returned only when it is part of the
+            selection. `evt_header` is accepted as a deprecated alias of `header`. Defaults to
+            `None`, which means read all fields.
         report (bool, optional): If `True`, yield `(start, stop, array)` tuples with global entry indices. Defaults to `False`.
         verbose (bool, optional): Show reading process. Defaults to `False`.
 
@@ -654,10 +726,14 @@ def iterate_raw(
         An iterator of Awkward Arrays, or of `(start, stop, array)` tuples.
 
     Raises:
-        ValueError: If `step_size` is not a positive integer or no valid raw file is found.
+        ValueError: If `step_size` is not a positive integer, no valid raw file is found, or
+            `filter_name` does not match any available field.
     """
     if not isinstance(step_size, (int, np.integer)) or step_size <= 0:
         raise ValueError(f"step_size must be a positive integer, got {step_size!r}")
+
+    # reject an unmatched filter before touching any file
+    _select_fields(filter_name)
 
     paths = _resolve_files(files)
     if len(paths) == 0:

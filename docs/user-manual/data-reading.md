@@ -118,9 +118,9 @@ To read all data:
 ```python
 >>> raw_data = raw_file.arrays()
 >>> raw_data
-<Array [{evt_header: {...}, ...}, ..., {...}] type='180322 * {evt_header: {...'>
+<Array [{header: {...}, ...}, ..., {...}] type='180322 * {header: {...'>
 >>> raw_data.fields
-['evt_header', 'cgem', 'mdc', 'tof', 'lumi', 'emc', 'muc', 'trigGTD', 'hlt', 'zdd', 'mc']
+['header', 'cgem', 'mdc', 'tof', 'lumi', 'emc', 'muc', 'trigGTD', 'hlt', 'zdd', 'mc']
 >>> raw_data.cgem.fields
 ['m_intId', 'm_chargeChannel', 'm_timeChannel', 'm_time_ns', 'm_charge_fc']
 ```
@@ -130,7 +130,7 @@ To read a portion of the file:
 ```python
 >>> some_digi = raw_file.arrays(entry_start=50, entry_stop=100)
 >>> some_digi
-<Array [{evt_header: {...}, ...}, ..., {...}] type='50 * {evt_header: {evt_...'>
+<Array [{header: {...}, ...}, ..., {...}] type='50 * {header: {evt_...'>
 ```
 
 :::{warning}
@@ -142,20 +142,20 @@ To read only specific fields:
 ```python
 >>> cgem_mdc_digi = raw_file.arrays(filter_name=['cgem', 'mdc'])
 >>> cgem_mdc_digi.fields
-['evt_header', 'cgem', 'mdc']
+['cgem', 'mdc']
 ```
 
 :::{note}
-Available fields are: `cgem`, `mdc`, `tof`, `lumi`, `emc`, `muc`, `trigGTD`, `hlt`, `zdd`, `mc`.
+Available fields are: `header`, `cgem`, `mdc`, `tof`, `lumi`, `emc`, `muc`, `trigGTD`, `hlt`, `zdd`, `mc`.
 
-`evt_header` is always read and cannot be filtered out. `lumi` holds the luminosity counters that BOSS splits out of the TOF data and is read together with `tof`.
+`header` holds the event-level words and is selected like any other field: it is included when `filter_name` is not given and dropped as soon as `filter_name` picks other fields. `evt_header` is still accepted as a deprecated alias of `header` and raises a `DeprecationWarning`. `lumi` holds the luminosity counters that BOSS splits out of the TOF data and is read together with `tof`.
 
-Reading all fields includes `zdd`, whose waveform samples can make the result large; pass `filter_name` to read only what you need.
+A `filter_name` that matches no field raises `ValueError`. Reading all fields includes `zdd`, whose waveform samples can make the result large; pass `filter_name` to read only what you need.
 :::
 
 ### Event header fields
 
-`raw_data.evt_header` holds the event-level words:
+`raw_data.header` holds the event-level words:
 
 | Field | Meaning |
 | --- | --- |
@@ -237,7 +237,7 @@ To read multiple files and concatenate them into a single array, use `pybes3.con
 ... ]
 >>> raw_data = p3.concatenate_raw(files)
 >>> raw_data
-<Array [{evt_header: {...}, ...}, ..., {...}] type='363492 * {evt_header: {...'>
+<Array [{header: {...}, ...}, ..., {...}] type='363492 * {header: {...'>
 ```
 
 Set `verbose=True` to print progress:
@@ -252,8 +252,8 @@ Reading file run_0087397_All_merge0_file001_SFO-1.raw: 180322 -> 363492 entries 
 
 ```python
 >>> raw_data = p3.concatenate_raw(files, entry_start=100, entry_stop=200, filter_name=['cgem', 'mdc'])
->>> raw_data
-<Array [{evt_header: {...}, ...}, ..., {...}] type='100 * {evt_header: {evt...'>
+>>> raw_data.fields
+['cgem', 'mdc']
 ```
 
 Set `workers` to read several files at once. Each worker opens its own reader and keeps its own read buffer of up to 64 MB, so memory grows with the number of workers:
