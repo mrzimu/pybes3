@@ -144,6 +144,15 @@ class RawBinaryParser {
         /* set target fields */
         for ( auto& field_name : fields )
         {
+            // The event header belongs to the event fragment header, not to a
+            // sub-detector, so it has neither a field id nor an offset.
+            if ( field_name == "header" )
+            {
+                m_emit_header = true;
+                m_requested_fields.insert( field_name );
+                continue;
+            }
+
             if ( field_name_to_id.find( field_name ) == field_name_to_id.end() )
                 throw runtime_error( "Invalid field name: " + field_name );
 
@@ -237,6 +246,13 @@ class RawBinaryParser {
 
     // HV status of the current event, same encoding as EventHeader::flag1()
     uint32_t m_flag1{ 0 };
+
+    // Run number of the current event, used by the MDC fixes and the ETS decode
+    uint32_t m_run_no{ 0 };
+
+    // Whether the event header is requested; when it is not, the header buffers
+    // are left empty.
+    bool m_emit_header{ false };
 
     // ETS T2 persists across events, like the function-local static in BOSS
     uint64_t m_ets_t2{ 0 };

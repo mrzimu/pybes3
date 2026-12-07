@@ -1,4 +1,5 @@
 import struct
+import warnings
 
 import awkward as ak
 import numpy as np
@@ -270,7 +271,7 @@ def test_raw_iterate_matches_arrays(test_data_dir):
             assert ak.array_equal(ak.concatenate(parts), full)
 
         filtered = list(reader.iterate(step_size=4, filter_name=["cgem", "mdc"]))
-        assert filtered[0].fields == ["evt_header", "cgem", "mdc"]
+        assert filtered[0].fields == ["cgem", "mdc"]
 
 
 def test_raw_iterate_report(test_data_dir):
@@ -437,7 +438,7 @@ def test_iterate_raw_boundaries(test_data_dir):
 
 def test_raw_event_header(test_data_dir, raw_event):
     ref = uproot.open(test_data_dir / "ref_raw_data.root")["evt_header"].arrays(library="np")
-    hdr = raw_event.evt_header
+    hdr = raw_event.header
 
     assert np.array_equal(np.asarray(hdr.evt_no), ref["evt_no"])
     assert np.array_equal(np.asarray(hdr.run_no), ref["run_no"])
@@ -456,7 +457,7 @@ def test_raw_event_header(test_data_dir, raw_event):
 
 
 def test_raw_event_filter_words(raw_event):
-    hdr = raw_event.evt_header
+    hdr = raw_event.header
 
     assert hdr.ef_event_type.tolist() == hdr.evt_tag1.tolist()
     assert hdr.ef_version.tolist() == hdr.evt_tag3.tolist()
@@ -482,7 +483,7 @@ def test_raw_new_fields_empty(test_data_dir):
     with p3.open_raw(test_data_dir / "test_raw_data.raw") as reader:
         arr = reader.arrays(filter_name=["lumi", "zdd", "mc"])
 
-        assert arr.fields == ["evt_header", "lumi", "zdd", "mc"]
+        assert arr.fields == ["lumi", "zdd", "mc"]
         assert ak.all(ak.num(arr.zdd) == 0)
         assert ak.all(ak.num(arr.mc) == 0)
         assert len(ak.num(arr.lumi)) == len(arr)
@@ -490,8 +491,78 @@ def test_raw_new_fields_empty(test_data_dir):
 
 def test_raw_field_filter_keeps_tof_and_lumi_separate(test_data_dir):
     with p3.open_raw(test_data_dir / "test_raw_data.raw") as reader:
-        assert reader.arrays(filter_name=["tof"]).fields == ["evt_header", "tof"]
-        assert reader.arrays(filter_name=["lumi"]).fields == ["evt_header", "lumi"]
+        assert reader.arrays(filter_name=["tof"]).fields == ["tof"]
+        assert reader.arrays(filter_name=["lumi"]).fields == ["lumi"]
+
+
+def test_raw_header_is_filterable(test_data_dir):
+    with p3.open_raw(test_data_dir / "test_raw_data.raw") as reader:
+        full = reader.arrays()
+
+        assert full.fields[0] == "header"
+        assert reader.arrays(filter_name="*").fields == full.fields
+
+        only_header = reader.arrays(filter_name=["header"])
+        assert only_header.fields == ["header"]
+        assert ak.array_equal(only_header.header.evt_no, full.header.evt_no)
+        assert ak.array_equal(only_header.header.ets_t1, full.header.ets_t1)
+
+
+def test_raw_field_filter_matches_unfiltered(test_data_dir):
+    with p3.open_raw(test_data_dir / "test_raw_data.raw") as reader:
+        full = reader.arrays()
+
+        # reading without the header must not change the detector payload, which relies
+        # on the run number used by the MDC fixes and on the ETS state
+        for field in ("mdc", "tof", "cgem"):
+            assert ak.array_equal(reader.arrays(filter_name=[field])[field], full[field])
+
+
+def test_raw_filter_must_match_a_field(test_data_dir):
+    path = str(test_data_dir / "test_raw_data.raw")
+
+    with p3.open_raw(path) as reader:
+        with pytest.raises(ValueError, match="does not match any available field"):
+            reader.arrays(filter_name="mcd")
+
+        with pytest.raises(ValueError, match="does not match any available field"):
+            reader.iterate(filter_name=[])
+
+    with pytest.raises(ValueError, match="does not match any available field"):
+        p3.concatenate_raw(path, filter_name="mcd")
+
+    with pytest.raises(ValueError, match="does not match any available field"):
+        p3.iterate_raw(path, filter_name="mcd")
+
+
+def test_raw_evt_header_is_a_deprecated_alias(test_data_dir):
+    with p3.open_raw(test_data_dir / "test_raw_data.raw") as reader:
+        # `None` and `"*"` already select `header`, so they must not deprecate it
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DeprecationWarning)
+            full = reader.arrays()
+            assert reader.arrays(filter_name="*").fields == full.fields
+
+        with pytest.warns(DeprecationWarning, match="`evt_header` is deprecated"):
+            only_header = reader.arrays(filter_name=["evt_header"])
+
+        assert only_header.fields == ["header"]
+        assert ak.array_equal(only_header.header.evt_no, full.header.evt_no)
+
+        with pytest.warns(DeprecationWarning, match="Use `header` instead"):
+            single = reader.arrays(filter_name="evt_header")
+
+        assert single.fields == ["header"]
+
+        with pytest.warns(DeprecationWarning, match="Use `header` instead"):
+            globbed = reader.arrays(filter_name="evt_*")
+
+        assert globbed.fields == ["header"]
+
+        with pytest.warns(DeprecationWarning, match="Use `header` instead"):
+            mixed = reader.arrays(filter_name=["evt_header", "cgem"])
+
+        assert mixed.fields == ["header", "cgem"]
 
 
 def _make_raw_event(payload_id, payload_words, detev_type=0, run_no=91668, evt_no=1):
@@ -587,7 +658,7 @@ def _read_synthetic(raw_info_tables, words, fields):
     from pybes3.io import raw_io
     from pybes3.kernels import _io
 
-    raw = _io.read_bes_raw(words, fields, raw_info_tables)
+    raw = _io.read_bes_raw(words, ["header", *fields], raw_info_tables)
     return raw_io._raw_dict_to_ak(raw)
 
 
@@ -601,8 +672,8 @@ def test_raw_ets_synthetic(raw_info_tables):
         ["trigGTD"],
     )
 
-    assert arr.evt_header.ets_t1[0] == 179 * 2_000_000 + 0x123456
-    assert arr.evt_header.ets_t2[0] == 2_000_000 + 2
+    assert arr.header.ets_t1[0] == 179 * 2_000_000 + 0x123456
+    assert arr.header.ets_t2[0] == 2_000_000 + 2
     assert ak.num(arr.trigGTD)[0] == 0
 
 
@@ -612,8 +683,8 @@ def test_raw_ets_no_t2_synthetic(raw_info_tables):
 
     arr = _read_synthetic(raw_info_tables, _make_raw_event(0xA5, payload, 0x2), [])
 
-    assert arr.evt_header.ets_t1[0] == 179 * 2_000_000 + 0x123456
-    assert arr.evt_header.ets_t2[0] == 0
+    assert arr.header.ets_t1[0] == 179 * 2_000_000 + 0x123456
+    assert arr.header.ets_t2[0] == 0
 
 
 def test_raw_zdd_synthetic(raw_info_tables):
@@ -689,7 +760,7 @@ def test_raw_fields_match_boss(test_data_dir, raw_event):
     ref = uproot.open(test_data_dir / "ref_raw_fields.root")
 
     ref_hdr = ref["evt_header"].arrays(library="np")
-    evt = raw_event.evt_header
+    evt = raw_event.header
 
     assert np.array_equal(np.asarray(evt.evt_no), ref_hdr["evt_no"])
     assert np.array_equal(np.asarray(evt.run_no), ref_hdr["run_no"])

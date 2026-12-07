@@ -84,37 +84,48 @@ void RawBinaryParser::read_one() {
                              to_string( n_spec_units ) );
     }
 
-    // read event header
-    m_evt_header_data.evt_time->push_back( read() );
-    m_evt_header_data.evt_no->push_back( read() );
-    m_evt_header_data.run_no->push_back( read() );
-    m_evt_header_data.l1_id->push_back( read() );
-    m_evt_header_data.l1_trigger_type->push_back( read() );
-    m_evt_header_data.l2_trigger_info->push_back( read() );
+    // read event header; the words are always consumed to keep the cursor in step, but
+    // only kept when the header is requested as an output field
+    auto evt_time        = read();
+    auto evt_no          = read();
+    m_run_no             = read();
+    auto l1_id           = read();
+    auto l1_trigger_type = read();
+    auto l2_trigger_info = read();
 
     auto ef0 = read();
     auto ef1 = read();
     auto ef2 = read();
     auto ef3 = read();
 
-    m_evt_header_data.evt_tag1->push_back( ef0 );
-    m_evt_header_data.evt_tag2->push_back( ef1 );
-    m_evt_header_data.evt_tag3->push_back( ef2 );
-    m_evt_header_data.evt_tag4->push_back( ef3 );
+    if ( m_emit_header )
+    {
+        m_evt_header_data.evt_time->push_back( evt_time );
+        m_evt_header_data.evt_no->push_back( evt_no );
+        m_evt_header_data.run_no->push_back( m_run_no );
+        m_evt_header_data.l1_id->push_back( l1_id );
+        m_evt_header_data.l1_trigger_type->push_back( l1_trigger_type );
+        m_evt_header_data.l2_trigger_info->push_back( l2_trigger_info );
 
-    // decode the event filter words, refer to HltRaw / HltID
-    m_evt_header_data.ef_event_type->push_back( ef0 );
-    m_evt_header_data.ef_algorithm->push_back( ef1 & 0xFF );
-    m_evt_header_data.ef_criteria->push_back( ef1 >> 8 );
-    m_evt_header_data.ef_version->push_back( ef2 );
-    m_evt_header_data.ef_energy->push_back( std::bit_cast<float>( ef3 ) );
+        m_evt_header_data.evt_tag1->push_back( ef0 );
+        m_evt_header_data.evt_tag2->push_back( ef1 );
+        m_evt_header_data.evt_tag3->push_back( ef2 );
+        m_evt_header_data.evt_tag4->push_back( ef3 );
+
+        // decode the event filter words, refer to HltRaw / HltID
+        m_evt_header_data.ef_event_type->push_back( ef0 );
+        m_evt_header_data.ef_algorithm->push_back( ef1 & 0xFF );
+        m_evt_header_data.ef_criteria->push_back( ef1 >> 8 );
+        m_evt_header_data.ef_version->push_back( ef2 );
+        m_evt_header_data.ef_energy->push_back( std::bit_cast<float>( ef3 ) );
+    }
 
     // - read field
     auto n_left = total_size - header_size;
     while ( n_left > 0 ) { n_left -= read_field(); }
     if ( n_left != 0 ) throw runtime_error( "Invalid event size" );
 
-    m_evt_header_data.flag1->push_back( m_flag1 );
+    if ( m_emit_header ) { m_evt_header_data.flag1->push_back( m_flag1 ); }
 
     read_data_from_buffers();
 
@@ -355,7 +366,7 @@ void RawBinaryParser::read_mdc_buffer() {
             /* Do fixing, refer to
              * BOSS_Source/Event/RawDataCnv/share/Config4Revise.json */
 
-            auto cur_run_no = m_evt_header_data.run_no->back();
+            auto cur_run_no = m_run_no;
 
             // Fix 1: exchange layer[20]wire[0-7] <=> layer[42]wire[0-7]
             if ( ( cur_run_no <= 83488 ) || ( cur_run_no >= 94300 && cur_run_no <= 94527 ) )
@@ -823,8 +834,7 @@ void RawBinaryParser::read_ets_buffer() {
         const auto& w = m_buffers.ets[0];
         if ( w.size() > 11 && w[1] == 0xffffffff && ( w[10] >> 24 ) == 0xcf )
         {
-            auto run       = m_evt_header_data.run_no->back();
-            uint64_t round = run < 64876 ? 61 : 60;
+            uint64_t round = m_run_no < 64876 ? 61 : 60;
 
             auto cal_ets = [round]( uint32_t d0, uint32_t d1 ) -> uint64_t {
                 uint32_t tmp = d0 & 0xffffff;
@@ -858,8 +868,11 @@ void RawBinaryParser::read_ets_buffer() {
         }
     }
 
-    m_evt_header_data.ets_t1->push_back( t1 );
-    m_evt_header_data.ets_t2->push_back( t2 );
+    if ( m_emit_header )
+    {
+        m_evt_header_data.ets_t1->push_back( t1 );
+        m_evt_header_data.ets_t2->push_back( t2 );
+    }
 }
 
 void RawBinaryParser::read_hlt_buffer() {
@@ -1031,28 +1044,31 @@ py::dict RawBinaryParser::arrays() {
     // - convert data to numpy array
     py::dict res;
 
-    // event header
-    py::dict evt_header;
-    evt_header["evt_time"]        = make_array( m_evt_header_data.evt_time );
-    evt_header["evt_no"]          = make_array( m_evt_header_data.evt_no );
-    evt_header["run_no"]          = make_array( m_evt_header_data.run_no );
-    evt_header["l1_id"]           = make_array( m_evt_header_data.l1_id );
-    evt_header["evt_tag1"]        = make_array( m_evt_header_data.evt_tag1 );
-    evt_header["evt_tag2"]        = make_array( m_evt_header_data.evt_tag2 );
-    evt_header["evt_tag3"]        = make_array( m_evt_header_data.evt_tag3 );
-    evt_header["evt_tag4"]        = make_array( m_evt_header_data.evt_tag4 );
-    evt_header["l1_trigger_type"] = make_array( m_evt_header_data.l1_trigger_type );
-    evt_header["l2_trigger_info"] = make_array( m_evt_header_data.l2_trigger_info );
-    evt_header["flag1"]           = make_array( m_evt_header_data.flag1 );
-    evt_header["ef_event_type"]   = make_array( m_evt_header_data.ef_event_type );
-    evt_header["ef_algorithm"]    = make_array( m_evt_header_data.ef_algorithm );
-    evt_header["ef_criteria"]     = make_array( m_evt_header_data.ef_criteria );
-    evt_header["ef_version"]      = make_array( m_evt_header_data.ef_version );
-    evt_header["ef_energy"]       = make_array( m_evt_header_data.ef_energy );
-    evt_header["ets_t1"]          = make_array( m_evt_header_data.ets_t1 );
-    evt_header["ets_t2"]          = make_array( m_evt_header_data.ets_t2 );
+    // event header, only when it was requested
+    if ( m_emit_header )
+    {
+        py::dict header;
+        header["evt_time"]        = make_array( m_evt_header_data.evt_time );
+        header["evt_no"]          = make_array( m_evt_header_data.evt_no );
+        header["run_no"]          = make_array( m_evt_header_data.run_no );
+        header["l1_id"]           = make_array( m_evt_header_data.l1_id );
+        header["evt_tag1"]        = make_array( m_evt_header_data.evt_tag1 );
+        header["evt_tag2"]        = make_array( m_evt_header_data.evt_tag2 );
+        header["evt_tag3"]        = make_array( m_evt_header_data.evt_tag3 );
+        header["evt_tag4"]        = make_array( m_evt_header_data.evt_tag4 );
+        header["l1_trigger_type"] = make_array( m_evt_header_data.l1_trigger_type );
+        header["l2_trigger_info"] = make_array( m_evt_header_data.l2_trigger_info );
+        header["flag1"]           = make_array( m_evt_header_data.flag1 );
+        header["ef_event_type"]   = make_array( m_evt_header_data.ef_event_type );
+        header["ef_algorithm"]    = make_array( m_evt_header_data.ef_algorithm );
+        header["ef_criteria"]     = make_array( m_evt_header_data.ef_criteria );
+        header["ef_version"]      = make_array( m_evt_header_data.ef_version );
+        header["ef_energy"]       = make_array( m_evt_header_data.ef_energy );
+        header["ets_t1"]          = make_array( m_evt_header_data.ets_t1 );
+        header["ets_t2"]          = make_array( m_evt_header_data.ets_t2 );
 
-    res["evt_header"] = evt_header;
+        res["header"] = header;
+    }
 
     // fields
     for ( auto& field_id : m_active_field_ids )
