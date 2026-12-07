@@ -34,23 +34,28 @@ class RawBinaryParser {
     };
 
     enum FieldID : uint32_t {
-        MDC     = 0xA1,
-        TOF     = 0xA2,
-        EMC     = 0xA3,
-        MUC     = 0xA4,
-        TrigGTD = 0xA5,
-        MRPC    = 0xA7,
-        CGEM    = 0xA8,
+        MDC        = 0xA1,
+        TOF        = 0xA2,
+        EMC        = 0xA3,
+        MUC        = 0xA4,
+        TrigGTD    = 0xA5,
+        ZDD        = 0xA6,
+        MRPC       = 0xA7,
+        CGEM       = 0xA8,
+        HLT        = 0x7C,
+        McParticle = 0xF1,
     };
 
     const set<uint32_t> field_ids = {
-        FieldID::MDC,     FieldID::TOF,  FieldID::EMC,  FieldID::MUC,
-        FieldID::TrigGTD, FieldID::MRPC, FieldID::CGEM,
+        FieldID::MDC,  FieldID::TOF,  FieldID::EMC, FieldID::MUC, FieldID::TrigGTD,
+        FieldID::MRPC, FieldID::CGEM, FieldID::ZDD, FieldID::HLT, FieldID::McParticle,
     };
 
     map<string, const uint32_t> field_name_to_id = {
-        { "cgem", FieldID::CGEM }, { "mdc", FieldID::MDC }, { "tof", FieldID::TOF },
-        { "emc", FieldID::EMC },   { "muc", FieldID::MUC }, { "trigGTD", FieldID::TrigGTD },
+        { "cgem", FieldID::CGEM },       { "mdc", FieldID::MDC }, { "tof", FieldID::TOF },
+        { "lumi", FieldID::TOF },        { "emc", FieldID::EMC }, { "muc", FieldID::MUC },
+        { "trigGTD", FieldID::TrigGTD }, { "hlt", FieldID::HLT }, { "zdd", FieldID::ZDD },
+        { "mc", FieldID::McParticle },
     };
 
     // (21 x 8 + 4) x 64 for 21 fully used gemrocs, 8 tigers per gemroc, 64 channels per tiger,
@@ -58,8 +63,12 @@ class RawBinaryParser {
     static constexpr size_t CGEM_N_ELEC_STRIPS = 11008;
 
   public:
-    RawBinaryParser( vector<string> fields, map<string, py::array> info_tables )
-        : m_data_start( nullptr ), m_data_end( nullptr ), m_cursor( nullptr ) {
+    RawBinaryParser( vector<string> fields, map<string, py::array> info_tables,
+                     uint64_t ets_t2 = 0 )
+        : m_data_start( nullptr )
+        , m_data_end( nullptr )
+        , m_cursor( nullptr )
+        , m_ets_t2( ets_t2 ) {
 
         // The table pointers below refer to buffers owned by these arrays, so the
         // parser holds its own references for as long as it lives.
@@ -140,17 +149,23 @@ class RawBinaryParser {
 
             auto field_id = field_name_to_id[field_name];
             m_active_field_ids.insert( field_id );
+            m_requested_fields.insert( field_name );
 
-            if ( field_id == FieldID::TOF ) m_active_field_ids.insert( FieldID::MRPC );
+            if ( field_name == "tof" ) m_active_field_ids.insert( FieldID::MRPC );
         }
     }
 
     RawBinaryParser( py::array_t<uint32_t> data, vector<string> fields,
-                     map<string, py::array> info_tables )
-        : RawBinaryParser( std::move( fields ), std::move( info_tables ) ) {
+                     map<string, py::array> info_tables, uint64_t ets_t2 = 0 )
+        : RawBinaryParser( std::move( fields ), std::move( info_tables ), ets_t2 ) {
         auto* begin = static_cast<const uint32_t*>( data.request().ptr );
         set_range( begin, begin + data.size() );
     }
+
+    /**
+     * T2 of the last decoded ETS block, kept across events like BOSS does.
+     */
+    uint64_t ets_t2() const { return m_ets_t2; }
 
     /**
      * Point the parser at one event and reset its cursor.
@@ -203,6 +218,10 @@ class RawBinaryParser {
     void read_muc_buffer();
     void read_trg_buffer();
     void read_cgem_buffer();
+    void read_ets_buffer();
+    void read_hlt_buffer();
+    void read_zdd_buffer();
+    void read_mc_particle_buffer();
 
     // lookup tables whose buffers the pointers below refer into
     map<string, py::array> m_info_tables;
@@ -214,6 +233,13 @@ class RawBinaryParser {
 
     // parsed data
     set<uint32_t> m_active_field_ids;
+    set<string> m_requested_fields;
+
+    // HV status of the current event, same encoding as EventHeader::flag1()
+    uint32_t m_flag1{ 0 };
+
+    // ETS T2 persists across events, like the function-local static in BOSS
+    uint64_t m_ets_t2{ 0 };
 
     // reid to teid tables
     struct {
@@ -230,8 +256,12 @@ class RawBinaryParser {
         vector<uint32_t> emc{};
         vector<uint32_t> muc{};
         vector<vector<uint32_t>> trg{};
+        vector<vector<uint32_t>> ets{};
         vector<uint32_t> mrpc{};
         vector<uint32_t> cgem{};
+        vector<uint32_t> hlt{};
+        vector<uint32_t> zdd{};
+        vector<uint32_t> mcp{};
 
         void clear() {
             mdc.clear();
@@ -239,8 +269,12 @@ class RawBinaryParser {
             emc.clear();
             muc.clear();
             trg.clear();
+            ets.clear();
             mrpc.clear();
             cgem.clear();
+            hlt.clear();
+            zdd.clear();
+            mcp.clear();
         }
     } m_buffers;
 
@@ -254,6 +288,16 @@ class RawBinaryParser {
         SharedVector<uint32_t> evt_tag2{ make_shared_vector<uint32_t>() };
         SharedVector<uint32_t> evt_tag3{ make_shared_vector<uint32_t>() };
         SharedVector<uint32_t> evt_tag4{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> l1_trigger_type{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> l2_trigger_info{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> flag1{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> ef_event_type{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> ef_algorithm{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> ef_criteria{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> ef_version{ make_shared_vector<uint32_t>() };
+        SharedVector<double> ef_energy{ make_shared_vector<double>() };
+        SharedVector<uint64_t> ets_t1{ make_shared_vector<uint64_t>() };
+        SharedVector<uint64_t> ets_t2{ make_shared_vector<uint64_t>() };
     } m_evt_header_data;
 
     /* MDC */
@@ -352,7 +396,57 @@ class RawBinaryParser {
         SharedVector<double> time{ make_shared_vector<double>() };
         size_t size() const { return id->size(); }
     } m_cgem_data;
+
+    /* HLT */
+    SharedVector<uint32_t> m_hlt_offsets{ make_shared_vector<uint32_t>() };
+    struct {
+        SharedVector<uint32_t> n_mdc{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> n_tof{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> n_emc{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> n_muc{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> words{ make_shared_vector<uint32_t>() };
+        size_t size() const { return n_mdc->size(); }
+    } m_hlt_data;
+
+    /* ZDD */
+    SharedVector<uint32_t> m_zdd_offsets{ make_shared_vector<uint32_t>() };
+    SharedVector<uint32_t> m_zdd_frag_offsets{ make_shared_vector<uint32_t>( 1, 0 ) };
+    SharedVector<uint32_t> m_zdd_sample_offsets{ make_shared_vector<uint32_t>( 1, 0 ) };
+    struct {
+        SharedVector<uint32_t> board_id{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> counter{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> time_tag{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> ch_id{ make_shared_vector<uint32_t>() };
+        SharedVector<int32_t> scan_code{ make_shared_vector<int32_t>() };
+        SharedVector<uint32_t> start_index{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> length{ make_shared_vector<uint32_t>() };
+        SharedVector<uint8_t> samples{ make_shared_vector<uint8_t>() };
+        size_t size() const { return board_id->size(); }
+    } m_zdd_data;
+
+    /* McParticle */
+    SharedVector<uint32_t> m_mcp_offsets{ make_shared_vector<uint32_t>() };
+    struct {
+        SharedVector<uint32_t> track_index{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> particle_property{ make_shared_vector<uint32_t>() };
+        SharedVector<uint32_t> status_flags{ make_shared_vector<uint32_t>() };
+        SharedVector<int32_t> vertex_index0{ make_shared_vector<int32_t>() };
+        SharedVector<int32_t> vertex_index1{ make_shared_vector<int32_t>() };
+        SharedVector<double> px{ make_shared_vector<double>() };
+        SharedVector<double> py{ make_shared_vector<double>() };
+        SharedVector<double> pz{ make_shared_vector<double>() };
+        SharedVector<double> energy{ make_shared_vector<double>() };
+        SharedVector<double> vx{ make_shared_vector<double>() };
+        SharedVector<double> vy{ make_shared_vector<double>() };
+        SharedVector<double> vz{ make_shared_vector<double>() };
+        SharedVector<double> vt{ make_shared_vector<double>() };
+        SharedVector<double> fvx{ make_shared_vector<double>() };
+        SharedVector<double> fvy{ make_shared_vector<double>() };
+        SharedVector<double> fvz{ make_shared_vector<double>() };
+        SharedVector<double> fvt{ make_shared_vector<double>() };
+        size_t size() const { return track_index->size(); }
+    } m_mcp_data;
 };
 
 py::dict py_read_bes_raw( py::array_t<uint32_t> data, vector<string> fields,
-                          map<string, py::array> into_tables );
+                          map<string, py::array> info_tables, uint64_t ets_t2 = 0 );

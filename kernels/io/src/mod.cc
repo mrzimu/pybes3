@@ -17,7 +17,8 @@ PYBIND11_MODULE( _io, m ) {
 
     m.def( "read_bes_raw", &py_read_bes_raw, "Read BES raw data", py::arg( "data" ),
            py::arg( "fields" )      = std::vector<std::string>(),
-           py::arg( "info_tables" ) = std::map<std::string, py::array>() );
+           py::arg( "info_tables" ) = std::map<std::string, py::array>(),
+           py::arg( "ets_t2" )      = 0 );
 
     py::class_<RawFileReader>( m, "RawFileReader" )
         .def( py::init<const std::string&>(), py::arg( "path" ) )

@@ -23,10 +23,17 @@ _RAW_FIELDS = [
     "cgem",
     "mdc",
     "tof",
+    "lumi",
     "emc",
     "muc",
     "trigGTD",
+    "hlt",
+    "zdd",
+    "mc",
 ]
+
+# Fields whose kernel payload is `(offsets, {column: array})`, wrapped into a list of records.
+_RECORD_FIELDS = frozenset({"cgem", "mdc", "tof", "lumi", "emc", "muc", "trigGTD", "mc"})
 
 
 class BesFlag(enum.IntEnum):
@@ -47,7 +54,7 @@ class BesFlag(enum.IntEnum):
 def _raw_dict_to_ak(raw_dict: dict[str, object]) -> ak.Array:
     contents = {}
 
-    for field_name in ["evt_header", "cgem", "mdc", "tof", "emc", "muc", "trigGTD"]:
+    for field_name in ["evt_header", *_RAW_FIELDS]:
         if field_name not in raw_dict:
             continue
 
@@ -59,7 +66,7 @@ def _raw_dict_to_ak(raw_dict: dict[str, object]) -> ak.Array:
                 list(org_data.keys()),
             )
 
-        elif field_name in ["cgem", "mdc", "tof", "emc", "muc", "trigGTD"]:
+        elif field_name in _RECORD_FIELDS:
             offsets, data_dict = org_data
             contents[field_name] = awkward.contents.ListOffsetArray(
                 awkward.index.Index(offsets),
@@ -68,6 +75,58 @@ def _raw_dict_to_ak(raw_dict: dict[str, object]) -> ak.Array:
                     list(data_dict.keys()),
                 ),
             )
+
+        elif field_name == "hlt":
+            contents[field_name] = awkward.contents.RecordArray(
+                [
+                    awkward.contents.NumpyArray(org_data["m_nMdc"]),
+                    awkward.contents.NumpyArray(org_data["m_nTof"]),
+                    awkward.contents.NumpyArray(org_data["m_nEmc"]),
+                    awkward.contents.NumpyArray(org_data["m_nMuc"]),
+                    awkward.contents.ListOffsetArray(
+                        awkward.index.Index(org_data["m_offsets"]),
+                        awkward.contents.NumpyArray(org_data["m_words"]),
+                    ),
+                ],
+                ["m_nMdc", "m_nTof", "m_nEmc", "m_nMuc", "m_words"],
+            )
+
+        elif field_name == "zdd":
+            fragments = awkward.contents.RecordArray(
+                [
+                    awkward.contents.NumpyArray(org_data["m_startIndex"]),
+                    awkward.contents.NumpyArray(org_data["m_length"]),
+                    awkward.contents.ListOffsetArray(
+                        awkward.index.Index(org_data["m_sampleOffsets"]),
+                        awkward.contents.NumpyArray(org_data["m_samples"]),
+                    ),
+                ],
+                ["m_startIndex", "m_length", "m_sample"],
+            )
+            channels = awkward.contents.RecordArray(
+                [
+                    awkward.contents.NumpyArray(org_data["m_boardId"]),
+                    awkward.contents.NumpyArray(org_data["m_counter"]),
+                    awkward.contents.NumpyArray(org_data["m_timeTag"]),
+                    awkward.contents.NumpyArray(org_data["m_chId"]),
+                    awkward.contents.NumpyArray(org_data["m_scanCode"]),
+                    awkward.contents.ListOffsetArray(
+                        awkward.index.Index(org_data["m_fragOffsets"]), fragments
+                    ),
+                ],
+                [
+                    "m_boardId",
+                    "m_counter",
+                    "m_timeTag",
+                    "m_chId",
+                    "m_scanCode",
+                    "m_fragments",
+                ],
+            )
+            contents[field_name] = awkward.contents.ListOffsetArray(
+                awkward.index.Index(org_data["m_channelOffsets"]), channels
+            )
+
         else:
             offsets, data = org_data
             contents[field_name] = awkward.contents.ListOffsetArray(

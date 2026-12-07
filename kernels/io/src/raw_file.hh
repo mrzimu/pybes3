@@ -110,6 +110,9 @@ class RawFileReader {
     std::string m_file_name;
     std::string m_file_tag;
 
+    // ETS T2 is stateful across events, like the static in BOSS
+    uint64_t m_ets_t2 = 0;
+
     // entry boundaries, byte offsets; -1 means "not scanned yet"
     std::vector<int64_t> m_starts;
     std::vector<int64_t> m_stops;

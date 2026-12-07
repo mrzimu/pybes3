@@ -293,8 +293,10 @@ py::dict RawFileReader::read( int64_t entry_start, int64_t n_events,
 
     const int64_t n = std::min( n_events, m_entries - entry_start );
 
+    if ( entry_start == 0 ) m_ets_t2 = 0;
+
     auto tables = info_tables.cast<std::map<std::string, py::array>>();
-    RawBinaryParser parser( fields, std::move( tables ) );
+    RawBinaryParser parser( fields, std::move( tables ), m_ets_t2 );
 
     const int64_t estimate   = std::max<int64_t>( 1, n ) * m_mean_event_bytes;
     const size_t chunk_bytes = size_t(
@@ -334,6 +336,7 @@ py::dict RawFileReader::read( int64_t entry_start, int64_t n_events,
         m_next_entry = entry_start + n;
     }
 
+    m_ets_t2 = parser.ets_t2();
     return parser.arrays();
 }
 

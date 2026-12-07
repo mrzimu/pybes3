@@ -120,7 +120,7 @@ To read all data:
 >>> raw_data
 <Array [{evt_header: {...}, ...}, ..., {...}] type='180322 * {evt_header: {...'>
 >>> raw_data.fields
-['evt_header', 'cgem', 'mdc', 'tof', 'emc', 'muc', 'trigGTD']
+['evt_header', 'cgem', 'mdc', 'tof', 'lumi', 'emc', 'muc', 'trigGTD', 'hlt', 'zdd', 'mc']
 >>> raw_data.cgem.fields
 ['m_intId', 'm_chargeChannel', 'm_timeChannel', 'm_time_ns', 'm_charge_fc']
 ```
@@ -146,10 +146,38 @@ To read only specific fields:
 ```
 
 :::{note}
-Available fields are: `cgem`, `mdc`, `tof`, `emc`, `muc`, `trigGTD`.
+Available fields are: `cgem`, `mdc`, `tof`, `lumi`, `emc`, `muc`, `trigGTD`, `hlt`, `zdd`, `mc`.
 
-`evt_header` is always read and cannot be filtered out.
+`evt_header` is always read and cannot be filtered out. `lumi` holds the luminosity counters that BOSS splits out of the TOF data and is read together with `tof`.
+
+Reading all fields includes `zdd`, whose waveform samples can make the result large; pass `filter_name` to read only what you need.
 :::
+
+### Event header fields
+
+`raw_data.evt_header` holds the event-level words:
+
+| Field | Meaning |
+| --- | --- |
+| `evt_time` | Event build time, in Unix seconds |
+| `evt_no` | Global event number |
+| `run_no` | Run number |
+| `l1_id` | Level-1 trigger identifier |
+| `evt_tag1` ... `evt_tag4` | Raw event-filter words |
+| `l1_trigger_type` | Level-1 trigger type |
+| `l2_trigger_info` | Level-2 trigger information |
+| `flag1` | HV status, with the same encoding as `EventHeader::flag1()` in BOSS |
+| `ef_event_type` | Event-filter event type bitmask |
+| `ef_algorithm` | Event-filter algorithm, bits 0-7 of `evt_tag2` |
+| `ef_criteria` | Event-filter criteria, bits 8-31 of `evt_tag2` |
+| `ef_version` | Event-filter version |
+| `ef_energy` | Event-filter total energy |
+| `ets_t1` | ETS T1 timestamp, in units of 500 ns |
+| `ets_t2` | ETS T2 timestamp, in units of 500 ns |
+
+`ets_t1` and `ets_t2` are decoded from the ETS payload of the trigger readout the same way `RawDataEvtHeaderCnv` does it in BOSS, and stay raw DAQ values: the offline `ResetEtsAlg` correction is not applied. They are zero when the event carries no valid ETS block. `ets_t2` is stateful across events, so a read that starts at a non-zero entry may differ from a sequential read.
+
+`hlt` holds the event-filter/HLT payload: `m_nMdc`, `m_nTof`, `m_nEmc` and `m_nMuc` are the sub-detector counts packed in its first word, and `m_words` keeps the raw words. `zdd` holds the ZDD waveform channels, nested as channel, fragment and sample. `mc` holds the raw MC particle records and only exists in raw files written by the simulation.
 
 ### Iterate over entries
 
