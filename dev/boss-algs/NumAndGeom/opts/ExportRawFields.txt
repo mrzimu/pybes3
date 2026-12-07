@@ -1,0 +1,32 @@
+// ==============================================================================================
+// Export the raw event fields decoded by pybes3, without resetting ETS and without event
+// filtering, so that the Python reader can be compared against BOSS on the same input.
+// Run from dev/boss-algs/NumAndGeom: boss.exe -b opts/ExportRawFields.txt
+// Use the optimized BOSS build (setup.sh): the debug build trips an assertion inside
+// HltID::convert while HltRawCol is converted, see dev/boss-algs/README.md.
+// ==============================================================================================
+ApplicationMgr.ExtSvc += { "RawDataCnvSvc" };
+EventPersistencySvc.CnvServices  += { "RawDataCnvSvc" };
+ApplicationMgr.ExtSvc += {"RawDataInputSvc"};
+ApplicationMgr.ExtSvc += { "RawDataSelector/EventSelector"};
+ApplicationMgr.EvtSel = "EventSelector";
+EventSelector.InputSvc = "RawDataInputSvc";
+RawDataInputSvc.Config4Revise = "$RAWDATACNVROOT/share/Config4Revise.json";
+Builder.RawDataCnvConfFile = "$RAWDATACNVROOT/share/RawDataCnvConf.conf";
+MucBuilder.Fec2IdMap = "$RAWDATACNVROOT/share/MucFec2Id.map";
+#include "$CGEMINFOLUSVCROOT/share/jobOption_CgemInfoLuSvc.txt"
+
+ApplicationMgr.TopAlg += { "ExportRawFieldsAlg" };
+
+// Output Data
+ApplicationMgr.HistogramPersistency = "ROOT";
+NTupleSvc.Output = { "FILE1 DATAFILE='../../../tests/data/ref_raw_fields.root' OPT='NEW' TYP='ROOT'" };
+
+// Input data file
+RawDataInputSvc.InputFiles = { "../../../tests/data/test_raw_data.raw" };
+
+// Number of events to be processed (default is 10)
+ApplicationMgr.EvtMax = -1;
+
+// Set output level threshold (2=DEBUG, 3=INFO, 4=WARNING, 5=ERROR, 6=FATAL )
+MessageSvc.OutputLevel = 5;

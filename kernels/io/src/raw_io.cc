@@ -6,8 +6,12 @@
 #include <pyerrors.h>
 
 #include <array>
+#include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -45,6 +49,7 @@ void RawBinaryParser::parse_all() {
 
 void RawBinaryParser::read_one() {
     m_buffers.clear();
+    m_flag1 = 0;
 
     auto flag = read();
 
@@ -84,16 +89,32 @@ void RawBinaryParser::read_one() {
     m_evt_header_data.evt_no->push_back( read() );
     m_evt_header_data.run_no->push_back( read() );
     m_evt_header_data.l1_id->push_back( read() );
-    skip( 2 );
-    m_evt_header_data.evt_tag1->push_back( read() );
-    m_evt_header_data.evt_tag2->push_back( read() );
-    m_evt_header_data.evt_tag3->push_back( read() );
-    m_evt_header_data.evt_tag4->push_back( read() );
+    m_evt_header_data.l1_trigger_type->push_back( read() );
+    m_evt_header_data.l2_trigger_info->push_back( read() );
+
+    auto ef0 = read();
+    auto ef1 = read();
+    auto ef2 = read();
+    auto ef3 = read();
+
+    m_evt_header_data.evt_tag1->push_back( ef0 );
+    m_evt_header_data.evt_tag2->push_back( ef1 );
+    m_evt_header_data.evt_tag3->push_back( ef2 );
+    m_evt_header_data.evt_tag4->push_back( ef3 );
+
+    // decode the event filter words, refer to HltRaw / HltID
+    m_evt_header_data.ef_event_type->push_back( ef0 );
+    m_evt_header_data.ef_algorithm->push_back( ef1 & 0xFF );
+    m_evt_header_data.ef_criteria->push_back( ef1 >> 8 );
+    m_evt_header_data.ef_version->push_back( ef2 );
+    m_evt_header_data.ef_energy->push_back( std::bit_cast<float>( ef3 ) );
 
     // - read field
     auto n_left = total_size - header_size;
     while ( n_left > 0 ) { n_left -= read_field(); }
     if ( n_left != 0 ) throw runtime_error( "Invalid event size" );
+
+    m_evt_header_data.flag1->push_back( m_flag1 );
 
     read_data_from_buffers();
 
@@ -113,6 +134,14 @@ void RawBinaryParser::read_data_from_buffers() {
         read_trg_buffer();
     if ( m_active_field_ids.find( FieldID::CGEM ) != m_active_field_ids.end() )
         read_cgem_buffer();
+    if ( m_active_field_ids.find( FieldID::HLT ) != m_active_field_ids.end() )
+        read_hlt_buffer();
+    if ( m_active_field_ids.find( FieldID::ZDD ) != m_active_field_ids.end() )
+        read_zdd_buffer();
+    if ( m_active_field_ids.find( FieldID::McParticle ) != m_active_field_ids.end() )
+        read_mc_particle_buffer();
+
+    read_ets_buffer();
 }
 
 void RawBinaryParser::fill_offsets() {
@@ -121,11 +150,17 @@ void RawBinaryParser::fill_offsets() {
         switch ( field_id )
         {
         case FieldID::MDC: m_mdc_offsets->push_back( m_mdc_data.size() ); break;
-        case FieldID::TOF: m_tof_offsets->push_back( m_tof_data.size() ); break;
+        case FieldID::TOF:
+            m_tof_offsets->push_back( m_tof_data.size() );
+            m_lumi_offsets->push_back( m_lumi_data.size() );
+            break;
         case FieldID::EMC: m_emc_offsets->push_back( m_emc_data.size() ); break;
         case FieldID::MUC: m_muc_offsets->push_back( m_muc_data.size() ); break;
         case FieldID::TrigGTD: m_trg_offsets->push_back( m_trg_data.size() ); break;
         case FieldID::CGEM: m_cgem_offsets->push_back( m_cgem_data.size() ); break;
+        case FieldID::HLT: m_hlt_offsets->push_back( m_hlt_data.words->size() ); break;
+        case FieldID::ZDD: m_zdd_offsets->push_back( m_zdd_data.size() ); break;
+        case FieldID::McParticle: m_mcp_offsets->push_back( m_mcp_data.size() ); break;
         case FieldID::MRPC: break; // filled in TOF
         default: throw runtime_error( "Invalid field id: " + to_string( field_id ) );
         }
@@ -147,10 +182,21 @@ uint32_t RawBinaryParser::read_field() {
     skip( n_status );
 
     auto n_spec_units = read();
-    skip( n_spec_units );
+    if ( n_spec_units > 0 )
+    {
+        // first specific word carries the HV status, refer to RawDataInputSvc
+        auto spec = read();
+        if ( field_id == FieldID::MDC ) m_flag1 |= ( 8 | ( spec & 0x7 ) ) << 8;
+        else if ( field_id == FieldID::TOF ) m_flag1 |= ( 8 | ( spec & 0x7 ) ) << 4;
+        else if ( field_id == FieldID::MUC ) m_flag1 |= ( 8 | ( spec & 0x7 ) );
+        skip( n_spec_units - 1 );
+    }
 
-    // get data according to field_id; if not found, skip this field
-    if ( m_active_field_ids.find( field_id ) == m_active_field_ids.end() )
+    // get data according to field_id; if not found, skip this field. The TRG
+    // sub-detector is always parsed because it also carries the ETS data.
+    bool is_active = m_active_field_ids.find( field_id ) != m_active_field_ids.end();
+    bool is_needed = is_active || ( field_id == FieldID::TrigGTD );
+    if ( !is_needed )
     {
         skip( total_size - header_size );
         return total_size;
@@ -225,7 +271,13 @@ uint32_t RawBinaryParser::read_ROB( const uint32_t field_id ) {
     if ( flag != RawFlag::ROD ) { throw runtime_error( "Invalid ROD flag" ); }
 
     auto rod_header_size = read();
-    skip( 7 );
+    skip(); // rod format version
+    skip(); // rod source identifier
+    skip(); // run number
+    skip(); // lvl1 identifier
+    skip(); // bc identifier
+    skip(); // lvl1 trigger type
+    auto detev_type = read();
 
     auto data_length = rob_total_size - rob_header_size - rod_header_size - 3;
 
@@ -250,6 +302,13 @@ uint32_t RawBinaryParser::read_ROB( const uint32_t field_id ) {
         data_end   = status_and_data + rod_n_data;
     }
 
+    // BOSS treats detev_type bit 1 as ETS data (TRG) or bad data (others)
+    if ( ( detev_type & 0x2 ) != 0 )
+    {
+        if ( field_id == FieldID::TrigGTD ) m_buffers.ets.emplace_back( data_begin, data_end );
+        return rob_total_size;
+    }
+
     vector<uint32_t>* target_buffer{ nullptr };
     if ( field_id == FieldID::MDC ) target_buffer = &m_buffers.mdc;
     else if ( field_id == FieldID::TOF ) target_buffer = &m_buffers.tof;
@@ -257,6 +316,9 @@ uint32_t RawBinaryParser::read_ROB( const uint32_t field_id ) {
     else if ( field_id == FieldID::MUC ) target_buffer = &m_buffers.muc;
     else if ( field_id == FieldID::CGEM ) target_buffer = &m_buffers.cgem;
     else if ( field_id == FieldID::MRPC ) target_buffer = &m_buffers.mrpc;
+    else if ( field_id == FieldID::HLT ) target_buffer = &m_buffers.hlt;
+    else if ( field_id == FieldID::ZDD ) target_buffer = &m_buffers.zdd;
+    else if ( field_id == FieldID::McParticle ) target_buffer = &m_buffers.mcp;
     else if ( field_id == FieldID::TrigGTD )
         m_buffers.trg.emplace_back( data_begin, data_end );
 
@@ -291,21 +353,27 @@ void RawBinaryParser::read_mdc_buffer() {
             tag[3] = 0;
 
             /* Do fixing, refer to
-             * BOSS_Source/Event/RawDataCnv/share/Config4Reverse.json */
-
-            // Fix 1: exchange layer[20]wire[0-7] <=> layer[42]wire[0-7]
-            mdc_reverse_id( teid, tag, 21504, 43008 );
-
-            // Fix 2: exchange layer[40]wire[200-207] <=> layer[40]wire[208-215]
-            mdc_reverse_id( teid, tag, 20680, 20688 );
+             * BOSS_Source/Event/RawDataCnv/share/Config4Revise.json */
 
             auto cur_run_no = m_evt_header_data.run_no->back();
+
+            // Fix 1: exchange layer[20]wire[0-7] <=> layer[42]wire[0-7]
+            if ( ( cur_run_no <= 83488 ) || ( cur_run_no >= 94300 && cur_run_no <= 94527 ) )
+                mdc_reverse_id( teid, tag, 21504, 43008 );
+
+            // Fix 2: exchange layer[13]wire[8-15] <=> layer[15]wire[8-15]
+            if ( cur_run_no >= 94207 && cur_run_no <= 94527 )
+                mdc_reverse_id( teid, tag, 6664, 7688 );
+
+            // Fix 3: exchange layer[40]wire[200-207] <=> layer[40]wire[208-215]
+            mdc_reverse_id( teid, tag, 20680, 20688 );
+
             if ( cur_run_no >= 66719 && cur_run_no <= 69292 )
             {
-                // Fix 3: exchange layer[26]wire[8-15] <=> layer[28]wire[40-47]
+                // Fix 4: exchange layer[26]wire[8-15] <=> layer[28]wire[40-47]
                 mdc_reverse_id( teid, tag, 46088, 47144 );
 
-                // Fix 4: exchange layer[26]wire[16-23] <=> layer[30]wire[24-31]
+                // Fix 5: exchange layer[26]wire[16-23] <=> layer[30]wire[24-31]
                 mdc_reverse_id( teid, tag, 46096, 48152 );
             }
 
@@ -745,20 +813,244 @@ void RawBinaryParser::read_cgem_buffer() {
     }
 }
 
+void RawBinaryParser::read_ets_buffer() {
+    uint64_t t1 = 0;
+    uint64_t t2 = 0;
+
+    // BOSS decodes ETS only when the event carries exactly one ETS buffer
+    if ( m_buffers.ets.size() == 1 )
+    {
+        const auto& w = m_buffers.ets[0];
+        if ( w.size() > 11 && w[1] == 0xffffffff && ( w[10] >> 24 ) == 0xcf )
+        {
+            auto run       = m_evt_header_data.run_no->back();
+            uint64_t round = run < 64876 ? 61 : 60;
+
+            auto cal_ets = [round]( uint32_t d0, uint32_t d1 ) -> uint64_t {
+                uint32_t tmp = d0 & 0xffffff;
+                uint64_t val = uint64_t( tmp >> 16 ) * round * round;
+                val += uint64_t( ( tmp >> 8 ) & 0xff ) * round;
+                val += tmp & 0xff;
+                val *= 2000000; // second -> 500 ns
+                val += d1 & 0x3fffff;
+                return val;
+            };
+
+            t1 = cal_ets( w[10], w[11] );
+
+            if ( w.size() >= 14 && w[12] != 0xf0f0f0f0 )
+            {
+                if ( ( w[12] >> 24 ) == 0xd1 ) { m_ets_t2 = cal_ets( w[12], w[13] ); }
+                else
+                {
+                    uint64_t cand     = cal_ets( w[10], w[12] );
+                    int64_t diff      = int64_t( cand ) - int64_t( m_ets_t2 );
+                    const int64_t win = 150 * 2000; // 150 ms in units of 500 ns
+                    if ( std::llabs( diff ) < win ) { m_ets_t2 = cand; }
+                    else if ( std::llabs( diff - 2000000 ) < win )
+                    { m_ets_t2 = cand - 2000000; }
+                    else if ( std::llabs( diff + 2000000 ) < win )
+                    { m_ets_t2 = cand + 2000000; }
+                }
+            }
+
+            t2 = m_ets_t2;
+        }
+    }
+
+    m_evt_header_data.ets_t1->push_back( t1 );
+    m_evt_header_data.ets_t2->push_back( t2 );
+}
+
+void RawBinaryParser::read_hlt_buffer() {
+    if ( m_buffers.hlt.empty() )
+    {
+        m_hlt_data.n_mdc->push_back( 0 );
+        m_hlt_data.n_tof->push_back( 0 );
+        m_hlt_data.n_emc->push_back( 0 );
+        m_hlt_data.n_muc->push_back( 0 );
+        return;
+    }
+
+    // The first HLT word packs nmdc | ntof << 8 | nemc << 16 | nmuc << 24
+    auto numsub = m_buffers.hlt[0];
+    m_hlt_data.n_mdc->push_back( numsub & 0xFF );
+    m_hlt_data.n_tof->push_back( ( numsub >> 8 ) & 0xFF );
+    m_hlt_data.n_emc->push_back( ( numsub >> 16 ) & 0xFF );
+    m_hlt_data.n_muc->push_back( ( numsub >> 24 ) & 0xFF );
+
+    m_hlt_data.words->insert( m_hlt_data.words->end(), m_buffers.hlt.begin(),
+                              m_buffers.hlt.end() );
+}
+
+void RawBinaryParser::read_zdd_buffer() {
+    if ( m_buffers.zdd.empty() ) return;
+
+    /* Refer to BOSS_Source/Event/RawDataCnv/ZddConverter */
+    const uint32_t* p    = m_buffers.zdd.data();
+    const uint32_t* pend = p + m_buffers.zdd.size();
+
+    while ( p < pend )
+    {
+        if ( ( p[0] >> 28 ) != 10 ) break; // invalid board marker
+        auto board_size = p[0] & 0xFFFFFFF;
+        if ( board_size < 4 || p + board_size > pend ) break;
+
+        auto board    = p[1] >> 27;
+        auto ch_mask  = p[1] & 0xFF;
+        auto counter  = p[2] & 0xFFFFFF;
+        auto time_tag = p[3];
+
+        const uint32_t* pboard_end = p + board_size;
+        const uint32_t* pch        = p + 4;
+        uint32_t ich               = 0;
+
+        while ( pch < pboard_end )
+        {
+            auto ch_size = pch[0];
+            if ( ch_size == 0 || pch + ch_size > pboard_end ) break;
+
+            while ( ich < 8 && ( ch_mask & ( 1u << ich ) ) == 0 ) ++ich;
+            if ( ich >= 8 ) break;
+
+            auto ch_id              = board * 100 + ich;
+            uint32_t index          = 0;
+            const uint32_t* pch_end = pch + ch_size;
+            const uint32_t* pfrag   = pch + 1;
+
+            vector<uint32_t> frag_start;
+            vector<uint32_t> frag_size;
+            vector<uint8_t> frag_data;
+
+            while ( pfrag < pch_end )
+            {
+                auto ctrl       = pfrag[0];
+                auto size_bytes = ( ctrl & 0x1FFFFF ) * 4;
+
+                if ( ( ctrl >> 31 ) != 0 )
+                {
+                    if ( ctrl == 0xFEFEFEFE ) break;
+                    if ( pfrag + size_bytes / 4 + 1 > pch_end ) break;
+
+                    frag_start.push_back( index );
+                    frag_size.push_back( size_bytes );
+
+                    auto* bytes = reinterpret_cast<const uint8_t*>( pfrag + 1 );
+                    frag_data.insert( frag_data.end(), bytes, bytes + size_bytes );
+
+                    pfrag += size_bytes / 4 + 1;
+                }
+                else { pfrag += 1; }
+
+                index += size_bytes;
+            }
+
+            // commit the whole channel at once, so offsets and payload stay consistent
+            uint32_t sample_offset = m_zdd_data.samples->size();
+            m_zdd_data.samples->insert( m_zdd_data.samples->end(), frag_data.begin(),
+                                        frag_data.end() );
+            m_zdd_data.start_index->insert( m_zdd_data.start_index->end(), frag_start.begin(),
+                                            frag_start.end() );
+            m_zdd_data.length->insert( m_zdd_data.length->end(), frag_size.begin(),
+                                       frag_size.end() );
+            for ( auto size : frag_size )
+            {
+                sample_offset += size;
+                m_zdd_sample_offsets->push_back( sample_offset );
+            }
+
+            m_zdd_data.board_id->push_back( board );
+            m_zdd_data.counter->push_back( counter );
+            m_zdd_data.time_tag->push_back( time_tag );
+            m_zdd_data.ch_id->push_back( ch_id );
+            m_zdd_data.scan_code->push_back( index < 800 ? -1 : 0 );
+            m_zdd_frag_offsets->push_back( m_zdd_data.start_index->size() );
+
+            pch = pch_end;
+            ++ich;
+        }
+
+        p += board_size;
+    }
+}
+
+void RawBinaryParser::read_mc_particle_buffer() {
+    if ( m_buffers.mcp.empty() ) return;
+
+    const auto& buf     = m_buffers.mcp;
+    uint32_t n_particle = buf[0] >> 16;
+    uint32_t n_vertex   = buf[0] & 0xFFFF;
+
+    // The header is followed by 11 words per particle and 4 doubles (8 words) per
+    // vertex. Both counts come from the file, so validate the whole buffer before
+    // vbase is used to copy vertex positions.
+    const size_t n_required = 1 + size_t( n_particle ) * 11 + size_t( n_vertex ) * 8;
+    if ( buf.size() < n_required ) return;
+
+    const char* vbase = reinterpret_cast<const char*>( buf.data() + n_particle * 11 + 1 );
+
+    for ( uint32_t i = 0; i < n_particle; ++i )
+    {
+        const uint32_t* b = buf.data() + 1 + size_t( i ) * 11;
+
+        auto vindex0 = int32_t( ( b[0] >> 8 ) & 0xFF );
+        auto vindex1 = int32_t( b[0] & 0xFF );
+
+        m_mcp_data.track_index->push_back( b[0] >> 16 );
+        m_mcp_data.vertex_index0->push_back( vindex0 );
+        m_mcp_data.vertex_index1->push_back( vindex1 == 0xFF ? -99 : vindex1 );
+        m_mcp_data.particle_property->push_back( b[1] );
+        m_mcp_data.status_flags->push_back( b[2] );
+
+        double mom[4];
+        std::memcpy( mom, b + 3, sizeof( mom ) );
+        m_mcp_data.px->push_back( mom[0] );
+        m_mcp_data.py->push_back( mom[1] );
+        m_mcp_data.pz->push_back( mom[2] );
+        m_mcp_data.energy->push_back( mom[3] );
+
+        double pos[4]  = { NAN, NAN, NAN, NAN };
+        double fpos[4] = { NAN, NAN, NAN, NAN };
+        if ( vindex0 >= 0 && uint32_t( vindex0 ) < n_vertex )
+            std::memcpy( pos, vbase + vindex0 * 4 * sizeof( double ), sizeof( pos ) );
+        if ( vindex1 >= 0 && uint32_t( vindex1 ) < n_vertex )
+            std::memcpy( fpos, vbase + vindex1 * 4 * sizeof( double ), sizeof( fpos ) );
+
+        m_mcp_data.vx->push_back( pos[0] );
+        m_mcp_data.vy->push_back( pos[1] );
+        m_mcp_data.vz->push_back( pos[2] );
+        m_mcp_data.vt->push_back( pos[3] );
+        m_mcp_data.fvx->push_back( fpos[0] );
+        m_mcp_data.fvy->push_back( fpos[1] );
+        m_mcp_data.fvz->push_back( fpos[2] );
+        m_mcp_data.fvt->push_back( fpos[3] );
+    }
+}
+
 py::dict RawBinaryParser::arrays() {
     // - convert data to numpy array
     py::dict res;
 
     // event header
     py::dict evt_header;
-    evt_header["evt_time"] = make_array( m_evt_header_data.evt_time );
-    evt_header["evt_no"]   = make_array( m_evt_header_data.evt_no );
-    evt_header["run_no"]   = make_array( m_evt_header_data.run_no );
-    evt_header["l1_id"]    = make_array( m_evt_header_data.l1_id );
-    evt_header["evt_tag1"] = make_array( m_evt_header_data.evt_tag1 );
-    evt_header["evt_tag2"] = make_array( m_evt_header_data.evt_tag2 );
-    evt_header["evt_tag3"] = make_array( m_evt_header_data.evt_tag3 );
-    evt_header["evt_tag4"] = make_array( m_evt_header_data.evt_tag4 );
+    evt_header["evt_time"]        = make_array( m_evt_header_data.evt_time );
+    evt_header["evt_no"]          = make_array( m_evt_header_data.evt_no );
+    evt_header["run_no"]          = make_array( m_evt_header_data.run_no );
+    evt_header["l1_id"]           = make_array( m_evt_header_data.l1_id );
+    evt_header["evt_tag1"]        = make_array( m_evt_header_data.evt_tag1 );
+    evt_header["evt_tag2"]        = make_array( m_evt_header_data.evt_tag2 );
+    evt_header["evt_tag3"]        = make_array( m_evt_header_data.evt_tag3 );
+    evt_header["evt_tag4"]        = make_array( m_evt_header_data.evt_tag4 );
+    evt_header["l1_trigger_type"] = make_array( m_evt_header_data.l1_trigger_type );
+    evt_header["l2_trigger_info"] = make_array( m_evt_header_data.l2_trigger_info );
+    evt_header["flag1"]           = make_array( m_evt_header_data.flag1 );
+    evt_header["ef_event_type"]   = make_array( m_evt_header_data.ef_event_type );
+    evt_header["ef_algorithm"]    = make_array( m_evt_header_data.ef_algorithm );
+    evt_header["ef_criteria"]     = make_array( m_evt_header_data.ef_criteria );
+    evt_header["ef_version"]      = make_array( m_evt_header_data.ef_version );
+    evt_header["ef_energy"]       = make_array( m_evt_header_data.ef_energy );
+    evt_header["ets_t1"]          = make_array( m_evt_header_data.ets_t1 );
+    evt_header["ets_t2"]          = make_array( m_evt_header_data.ets_t2 );
 
     res["evt_header"] = evt_header;
 
@@ -785,15 +1077,29 @@ py::dict RawBinaryParser::arrays() {
         case FieldID::TOF: {
             auto& [data_id, data_t, data_q, data_overflow] = m_tof_data;
 
-            py::dict tof_data;
-            tof_data["m_intId"]         = make_array( data_id );
-            tof_data["m_chargeChannel"] = make_array( data_q );
-            tof_data["m_timeChannel"]   = make_array( data_t );
-            tof_data["m_overflow"]      = make_array( data_overflow );
+            if ( m_requested_fields.find( "tof" ) != m_requested_fields.end() )
+            {
+                py::dict tof_data;
+                tof_data["m_intId"]         = make_array( data_id );
+                tof_data["m_chargeChannel"] = make_array( data_q );
+                tof_data["m_timeChannel"]   = make_array( data_t );
+                tof_data["m_overflow"]      = make_array( data_overflow );
 
-            auto offsets = make_array( m_tof_offsets );
+                auto offsets = make_array( m_tof_offsets );
 
-            res["tof"] = py::make_tuple( offsets, tof_data );
+                res["tof"] = py::make_tuple( offsets, tof_data );
+            }
+
+            if ( m_requested_fields.find( "lumi" ) != m_requested_fields.end() )
+            {
+                py::dict lumi_data;
+                lumi_data["m_intId"]         = make_array( m_lumi_data.id );
+                lumi_data["m_chargeChannel"] = make_array( m_lumi_data.adc );
+                lumi_data["m_timeChannel"]   = make_array( m_lumi_data.tdc );
+                lumi_data["m_overflow"]      = make_array( m_lumi_data.overflow );
+
+                res["lumi"] = py::make_tuple( make_array( m_lumi_offsets ), lumi_data );
+            }
             break;
         }
 
@@ -850,6 +1156,61 @@ py::dict RawBinaryParser::arrays() {
             res["cgem"]       = py::make_tuple( cgem_offsets, cgem_data );
             break;
         }
+
+        case FieldID::HLT: {
+            py::dict hlt_data;
+            hlt_data["m_offsets"] = make_array( m_hlt_offsets );
+            hlt_data["m_nMdc"]    = make_array( m_hlt_data.n_mdc );
+            hlt_data["m_nTof"]    = make_array( m_hlt_data.n_tof );
+            hlt_data["m_nEmc"]    = make_array( m_hlt_data.n_emc );
+            hlt_data["m_nMuc"]    = make_array( m_hlt_data.n_muc );
+            hlt_data["m_words"]   = make_array( m_hlt_data.words );
+
+            res["hlt"] = hlt_data;
+            break;
+        }
+
+        case FieldID::ZDD: {
+            py::dict zdd_data;
+            zdd_data["m_channelOffsets"] = make_array( m_zdd_offsets );
+            zdd_data["m_boardId"]        = make_array( m_zdd_data.board_id );
+            zdd_data["m_counter"]        = make_array( m_zdd_data.counter );
+            zdd_data["m_timeTag"]        = make_array( m_zdd_data.time_tag );
+            zdd_data["m_chId"]           = make_array( m_zdd_data.ch_id );
+            zdd_data["m_scanCode"]       = make_array( m_zdd_data.scan_code );
+            zdd_data["m_fragOffsets"]    = make_array( m_zdd_frag_offsets );
+            zdd_data["m_startIndex"]     = make_array( m_zdd_data.start_index );
+            zdd_data["m_length"]         = make_array( m_zdd_data.length );
+            zdd_data["m_sampleOffsets"]  = make_array( m_zdd_sample_offsets );
+            zdd_data["m_samples"]        = make_array( m_zdd_data.samples );
+
+            res["zdd"] = zdd_data;
+            break;
+        }
+
+        case FieldID::McParticle: {
+            py::dict mcp_data;
+            mcp_data["m_trackIndex"]       = make_array( m_mcp_data.track_index );
+            mcp_data["m_particleProperty"] = make_array( m_mcp_data.particle_property );
+            mcp_data["m_statusFlags"]      = make_array( m_mcp_data.status_flags );
+            mcp_data["m_vertexIndex0"]     = make_array( m_mcp_data.vertex_index0 );
+            mcp_data["m_vertexIndex1"]     = make_array( m_mcp_data.vertex_index1 );
+            mcp_data["m_px"]               = make_array( m_mcp_data.px );
+            mcp_data["m_py"]               = make_array( m_mcp_data.py );
+            mcp_data["m_pz"]               = make_array( m_mcp_data.pz );
+            mcp_data["m_energy"]           = make_array( m_mcp_data.energy );
+            mcp_data["m_vx"]               = make_array( m_mcp_data.vx );
+            mcp_data["m_vy"]               = make_array( m_mcp_data.vy );
+            mcp_data["m_vz"]               = make_array( m_mcp_data.vz );
+            mcp_data["m_vt"]               = make_array( m_mcp_data.vt );
+            mcp_data["m_fvx"]              = make_array( m_mcp_data.fvx );
+            mcp_data["m_fvy"]              = make_array( m_mcp_data.fvy );
+            mcp_data["m_fvz"]              = make_array( m_mcp_data.fvz );
+            mcp_data["m_fvt"]              = make_array( m_mcp_data.fvt );
+
+            res["mc"] = py::make_tuple( make_array( m_mcp_offsets ), mcp_data );
+            break;
+        }
         }
     }
 
@@ -857,8 +1218,8 @@ py::dict RawBinaryParser::arrays() {
 }
 
 py::dict py_read_bes_raw( py::array_t<uint32_t> data, vector<string> fields,
-                          map<string, py::array> info_tables ) {
-    RawBinaryParser parser( data, fields, info_tables );
+                          map<string, py::array> info_tables, uint64_t ets_t2 ) {
+    RawBinaryParser parser( data, fields, info_tables, ets_t2 );
 
     {
         py::gil_scoped_release release;

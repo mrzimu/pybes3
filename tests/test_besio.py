@@ -170,7 +170,10 @@ def test_digi_expand_TRawData(test_data_dir):
 def test_raw_content(test_data_dir, subtests):
     f_ref = uproot.open(test_data_dir / "ref_raw_data.root")
 
-    test_fields = ["cgem", "mdc", "tof", "emc", "muc", "trigGTD"]
+    # MDC is compared against ref_raw_fields.root in test_raw_fields_match_boss: the
+    # ref_raw_data.root reference predates the current Config4Revise.json run ranges
+    # used by the ID fixes.
+    test_fields = ["cgem", "tof", "emc", "muc", "trigGTD"]
 
     ref_arr_dict = {}
     for field in test_fields:
@@ -430,6 +433,346 @@ def test_iterate_raw_boundaries(test_data_dir):
     assert report[-1][1] == 24
     for start, stop in report:
         assert start // 10 == (stop - 1) // 10
+
+
+def test_raw_event_header(test_data_dir, raw_event):
+    ref = uproot.open(test_data_dir / "ref_raw_data.root")["evt_header"].arrays(library="np")
+    hdr = raw_event.evt_header
+
+    assert np.array_equal(np.asarray(hdr.evt_no), ref["evt_no"])
+    assert np.array_equal(np.asarray(hdr.run_no), ref["run_no"])
+    assert np.array_equal(np.asarray(hdr.evt_time), ref["time"])
+    assert np.array_equal(np.asarray(hdr.flag1), ref["flag1"])
+
+    # the reference ntuple stores the ETS values as 32-bit integers
+    assert np.array_equal(
+        np.asarray(hdr.ets_t1, dtype=np.uint64) & 0xFFFFFFFF,
+        ref["etsT1"].astype(np.uint64),
+    )
+    assert np.array_equal(
+        np.asarray(hdr.ets_t2, dtype=np.uint64) & 0xFFFFFFFF,
+        ref["etsT2"].astype(np.uint64),
+    )
+
+
+def test_raw_event_filter_words(raw_event):
+    hdr = raw_event.evt_header
+
+    assert hdr.ef_event_type.tolist() == hdr.evt_tag1.tolist()
+    assert hdr.ef_version.tolist() == hdr.evt_tag3.tolist()
+    assert ak.all(hdr.ef_algorithm == (hdr.evt_tag2 & 0xFF))
+    assert ak.all(hdr.ef_criteria == (hdr.evt_tag2 >> 8))
+    assert ak.all(hdr.ef_energy >= 0)
+
+
+def test_raw_hlt(raw_event):
+    hlt = raw_event.hlt
+
+    assert hlt.fields == ["m_nMdc", "m_nTof", "m_nEmc", "m_nMuc", "m_words"]
+    assert ak.all(ak.num(hlt.m_words) > 0)
+
+    numsub = hlt.m_words[:, 0]
+    assert ak.all(hlt.m_nMdc == (numsub & 0xFF))
+    assert ak.all(hlt.m_nTof == ((numsub >> 8) & 0xFF))
+    assert ak.all(hlt.m_nEmc == ((numsub >> 16) & 0xFF))
+    assert ak.all(hlt.m_nMuc == ((numsub >> 24) & 0xFF))
+
+
+def test_raw_new_fields_empty(test_data_dir):
+    with p3.open_raw(test_data_dir / "test_raw_data.raw") as reader:
+        arr = reader.arrays(filter_name=["lumi", "zdd", "mc"])
+
+        assert arr.fields == ["evt_header", "lumi", "zdd", "mc"]
+        assert ak.all(ak.num(arr.zdd) == 0)
+        assert ak.all(ak.num(arr.mc) == 0)
+        assert len(ak.num(arr.lumi)) == len(arr)
+
+
+def test_raw_field_filter_keeps_tof_and_lumi_separate(test_data_dir):
+    with p3.open_raw(test_data_dir / "test_raw_data.raw") as reader:
+        assert reader.arrays(filter_name=["tof"]).fields == ["evt_header", "tof"]
+        assert reader.arrays(filter_name=["lumi"]).fields == ["evt_header", "lumi"]
+
+
+def _make_raw_event(payload_id, payload_words, detev_type=0, run_no=91668, evt_no=1):
+    """
+    Build a minimal one-event raw buffer for the synthetic field tests.
+    """
+    source_id = payload_id << 16
+    rod_n_status = 1
+    data_length = rod_n_status + len(payload_words)
+
+    rob_total = 8 + 9 + data_length + 3
+    ros_total = 11 + rob_total
+    sub_total = 8 + ros_total
+    event_total = 18 + sub_total
+
+    words = [
+        # FullEventFragment
+        0xAA1234AA,
+        event_total,
+        18,
+        0x03000000,
+        0,
+        1,
+        0,
+        10,  # n specific
+        0,
+        evt_no,
+        run_no,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        # SubDetectorFragment
+        0xBB1234BB,
+        sub_total,
+        8,
+        0x03000000,
+        source_id,
+        1,
+        0,
+        0,
+        # ROS
+        0xCC1234CC,
+        ros_total,
+        11,
+        0x03000000,
+        source_id,
+        1,
+        0,
+        3,
+        run_no,
+        1,
+        0,
+        # ROB
+        0xDD1234DD,
+        rob_total,
+        8,
+        0x03000000,
+        source_id,
+        1,
+        0,
+        0,
+        # ROD
+        0xEE1234EE,
+        9,
+        0x03000000,
+        source_id,
+        run_no,
+        1,
+        0,
+        0,
+        detev_type,
+        # one ROD status word followed by the payload
+        0,
+    ]
+    words += list(payload_words)
+    words += [rod_n_status, len(payload_words), 0]
+    return np.asarray(words, dtype=np.uint32)
+
+
+@pytest.fixture(scope="session")
+def raw_info_tables(test_data_dir):
+    from pybes3.io import raw_io
+
+    raw_io.RawBinaryReader(test_data_dir / "test_raw_data.raw").close()
+    return raw_io._info_tables
+
+
+def _read_synthetic(raw_info_tables, words, fields):
+    from pybes3.io import raw_io
+    from pybes3.kernels import _io
+
+    raw = _io.read_bes_raw(words, fields, raw_info_tables)
+    return raw_io._raw_dict_to_ak(raw)
+
+
+def test_raw_ets_synthetic(raw_info_tables):
+    payload = [0, 0xFFFFFFFF] + [0] * 8
+    payload += [0xCF00023B, 0x00123456, 0xD1000001, 0x00000002]
+
+    arr = _read_synthetic(
+        raw_info_tables,
+        _make_raw_event(0xA5, payload, detev_type=0x2),
+        ["trigGTD"],
+    )
+
+    assert arr.evt_header.ets_t1[0] == 179 * 2_000_000 + 0x123456
+    assert arr.evt_header.ets_t2[0] == 2_000_000 + 2
+    assert ak.num(arr.trigGTD)[0] == 0
+
+
+def test_raw_ets_no_t2_synthetic(raw_info_tables):
+    payload = [0, 0xFFFFFFFF] + [0] * 8
+    payload += [0xCF00023B, 0x00123456, 0xF0F0F0F0, 0xF0F0F0F0]
+
+    arr = _read_synthetic(raw_info_tables, _make_raw_event(0xA5, payload, 0x2), [])
+
+    assert arr.evt_header.ets_t1[0] == 179 * 2_000_000 + 0x123456
+    assert arr.evt_header.ets_t2[0] == 0
+
+
+def test_raw_zdd_synthetic(raw_info_tables):
+    payload = [
+        0xA0000000 | 7,  # board marker and size in words
+        0x00000001,  # board id 0, channel mask 0x01
+        0x0000002A,  # counter
+        0x0000002B,  # time tag
+        0x00000003,  # channel size in words, including this word
+        0x80000001,  # one stored fragment of one word
+        0x11223344,  # sample bytes
+    ]
+
+    arr = _read_synthetic(raw_info_tables, _make_raw_event(0xA6, payload), ["zdd"])
+
+    channel = arr.zdd[0][0]
+    assert channel.m_boardId == 0
+    assert channel.m_chId == 0
+    assert channel.m_counter == 0x2A
+    assert channel.m_timeTag == 0x2B
+    assert channel.m_scanCode == -1
+    assert len(channel.m_fragments) == 1
+
+    fragment = channel.m_fragments[0]
+    assert fragment.m_startIndex == 0
+    assert fragment.m_length == 4
+    assert ak.to_list(fragment.m_sample) == [0x44, 0x33, 0x22, 0x11]
+
+
+def test_raw_mc_synthetic(raw_info_tables):
+    payload = [(1 << 16) | 2]
+    payload += [(3 << 16) | (0 << 8) | 1, 211, 1]
+    payload += list(struct.unpack("<8I", struct.pack("<4d", 1.0, 2.0, 3.0, 4.0)))
+    payload += list(struct.unpack("<8I", struct.pack("<4d", 10.0, 20.0, 30.0, 40.0)))
+    payload += list(struct.unpack("<8I", struct.pack("<4d", 11.0, 21.0, 31.0, 41.0)))
+
+    arr = _read_synthetic(
+        raw_info_tables,
+        _make_raw_event(0xF1, payload),
+        ["mc"],
+    )
+
+    particle = arr.mc[0][0]
+    assert particle.m_trackIndex == 3
+    assert particle.m_vertexIndex0 == 0
+    assert particle.m_vertexIndex1 == 1
+    assert particle.m_particleProperty == 211
+    assert particle.m_statusFlags == 1
+    assert [particle.m_px, particle.m_py, particle.m_pz, particle.m_energy] == [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+    ]
+    assert [particle.m_vx, particle.m_vy, particle.m_vz, particle.m_vt] == [
+        10.0,
+        20.0,
+        30.0,
+        40.0,
+    ]
+    assert [particle.m_fvx, particle.m_fvy, particle.m_fvz, particle.m_fvt] == [
+        11.0,
+        21.0,
+        31.0,
+        41.0,
+    ]
+
+
+def test_raw_fields_match_boss(test_data_dir, raw_event):
+    """
+    Compare the new raw fields against the BOSS reference written by ExportRawFieldsAlg.
+    """
+    ref = uproot.open(test_data_dir / "ref_raw_fields.root")
+
+    ref_hdr = ref["evt_header"].arrays(library="np")
+    evt = raw_event.evt_header
+
+    assert np.array_equal(np.asarray(evt.evt_no), ref_hdr["evt_no"])
+    assert np.array_equal(np.asarray(evt.run_no), ref_hdr["run_no"])
+    assert np.array_equal(np.asarray(evt.evt_time), ref_hdr["time"])
+    assert np.array_equal(np.asarray(evt.flag1), ref_hdr["flag1"])
+
+    assert np.array_equal(
+        np.asarray(evt.ets_t1, dtype=np.uint64),
+        ref_hdr["etsT1"].astype(np.uint64),
+    )
+    assert np.array_equal(
+        np.asarray(evt.ets_t2, dtype=np.uint64),
+        ref_hdr["etsT2"].astype(np.uint64),
+    )
+
+    # ef_word1 is the event type, ef_word2 packs algorithm and criteria,
+    # ef_word3 is the version and ef_word4 is the float32 total energy.
+    assert np.array_equal(np.asarray(evt.ef_event_type), ref_hdr["ef_word1"])
+    assert np.array_equal(np.asarray(evt.ef_algorithm), ref_hdr["ef_algorithm"])
+    assert np.array_equal(np.asarray(evt.ef_criteria), ref_hdr["ef_criteria"])
+    assert np.array_equal(np.asarray(evt.evt_tag2), ref_hdr["ef_word2"])
+    assert np.array_equal(np.asarray(evt.ef_version), ref_hdr["ef_word3"])
+    ref_energy = np.frombuffer(
+        ref_hdr["ef_word4"].astype(np.uint32).tobytes(), dtype=np.float32
+    )
+    assert np.array_equal(np.asarray(evt.ef_energy, dtype=np.float32), ref_energy)
+
+    ref_hlt = ref["hlt"].arrays()
+    assert ak.array_equal(raw_event.hlt.m_words, ref_hlt["m_words"])
+
+    ref_mdc = ref["mdc"].arrays()
+    assert ak.array_equal(raw_event.mdc.m_intId, ref_mdc["m_intId"])
+    assert ak.array_equal(raw_event.mdc.m_chargeChannel, ref_mdc["m_chargeChannel"])
+    assert ak.array_equal(raw_event.mdc.m_timeChannel, ref_mdc["m_timeChannel"])
+    assert ak.array_equal(raw_event.mdc.m_overflow, ref_mdc["m_overflow"])
+
+    # The jagged comparisons use `ak.all(a == b)` rather than `ak.array_equal`,
+    # which reports nested empty lists as unequal.
+    ref_lumi = ref["lumi"].arrays()
+    assert np.array_equal(
+        np.asarray(ak.num(raw_event.lumi), dtype=np.int64),
+        np.asarray(ref_lumi["index"], dtype=np.int64),
+    )
+    for column in ["m_intId", "m_timeChannel", "m_chargeChannel", "m_overflow"]:
+        assert ak.all(getattr(raw_event.lumi, column) == ref_lumi[column]), column
+
+    ref_zdd = ref["zdd"].arrays()
+    assert np.array_equal(
+        np.asarray(ak.num(raw_event.zdd), dtype=np.int64),
+        np.asarray(ref_zdd["index"], dtype=np.int64),
+    )
+    for column in ["m_boardId", "m_counter", "m_timeTag", "m_chId", "m_scanCode"]:
+        assert ak.all(getattr(raw_event.zdd, column) == ref_zdd[column]), column
+    assert ak.all(
+        ak.num(raw_event.zdd.m_fragments.m_startIndex, axis=-1) == ref_zdd["m_nFragment"]
+    )
+    assert ak.all(ak.sum(raw_event.zdd.m_fragments.m_length, axis=-1) == ref_zdd["m_nSample"])
+
+    ref_mc = ref["mc"].arrays()
+    assert np.array_equal(
+        np.asarray(ak.num(raw_event.mc), dtype=np.int64),
+        np.asarray(ref_mc["index"], dtype=np.int64),
+    )
+    for column in [
+        "m_trackIndex",
+        "m_vertexIndex0",
+        "m_vertexIndex1",
+        "m_particleProperty",
+        "m_statusFlags",
+        "m_px",
+        "m_py",
+        "m_pz",
+        "m_energy",
+        "m_vx",
+        "m_vy",
+        "m_vz",
+        "m_vt",
+        "m_fvx",
+        "m_fvy",
+        "m_fvz",
+        "m_fvt",
+    ]:
+        assert ak.all(getattr(raw_event.mc, column) == ref_mc[column]), column
 
 
 if __name__ == "__main__":

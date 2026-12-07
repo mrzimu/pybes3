@@ -45,6 +45,7 @@ gaudi_add_executable(ExportMucGeom
 gaudi_add_module(TestPybes3
     SOURCES
         src/ExportTestRawDataAlg.cc
+        src/ExportRawFieldsAlg.cc
         src/ExportTofHitStatusAlg.cc
         src/ExportEmcGeomAlg.cc
         src/ExportCgemGeomAlg.cc
@@ -59,7 +60,11 @@ gaudi_add_module(TestPybes3
         MucRawEvent
         TofRawEvent
         TrigEvent
+        HltEvent
+        LumiDigi
+        ZddEvent
         DstEvent
+        Identifier
         CgemGeomSvcLib
         McTruth
 )

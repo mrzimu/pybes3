@@ -86,4 +86,5 @@ def read_bes_raw(
     data: NDArray[np.uint32],
     fields: list[str],
     info_tables: dict[str, NDArray],
+    ets_t2: int = 0,
 ) -> dict: ...
