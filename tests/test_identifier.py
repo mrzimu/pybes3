@@ -808,6 +808,27 @@ def test_cgem_id_to_gid(cgem_digi_event):
     assert identifier.cgem_id_to_gid(int(tmp_id)) == expected_gid_np[0]
 
 
+def test_muc_id_to_gid(digi_event):
+    muc_id_ak: ak.Array = digi_event["m_mucDigiCol"]["m_intId"]
+
+    # gid should equal p3.get_muc_gid(part, segment, layer, channel)
+    expected_gid = p3.get_muc_gid(
+        identifier.muc_id_to_part(muc_id_ak),
+        identifier.muc_id_to_segment(muc_id_ak),
+        identifier.muc_id_to_layer(muc_id_ak),
+        identifier.muc_id_to_channel(muc_id_ak),
+    )
+    assert ak.all(identifier.muc_id_to_gid(muc_id_ak) == expected_gid)
+
+    muc_id_np = ak.flatten(muc_id_ak).to_numpy()
+    expected_gid_np = ak.flatten(expected_gid).to_numpy()
+    assert np.all(identifier.muc_id_to_gid(muc_id_np) == expected_gid_np)
+
+    tmp_id = muc_id_np[0]
+    assert identifier.muc_id_to_gid(tmp_id) == expected_gid_np[0]
+    assert identifier.muc_id_to_gid(int(tmp_id)) == expected_gid_np[0]
+
+
 def test_parse_cgem_digi_rtraw(cgem_digi_event):
     digi_ak: ak.Array = cgem_digi_event["m_cgemDigiCol"]
     fields = [
