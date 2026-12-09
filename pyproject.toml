@@ -24,7 +24,7 @@ dev = [
 docs = ["furo", "jieba", "myst-parser", "sphinx", "sphinx-autobuild", "sphinx-copybutton", "sphinx-design", "sphinx-intl"]
 
 [project]
-authors = [{ name = "Mingrun Li", email = "mrun_lee@foxmail.com" }]
+authors = [{ name = "Mingrun Li", email = "mrli@ihep.ac.cn" }]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
@@ -48,7 +48,7 @@ dependencies = [
   "uproot-custom==2.6.*",
   "numpy==2.*"
 ]
-description = "A Python module that aims to make it easier for BES3 users to work with Python."
+description = "A Python module for working with BES3 data."
 dynamic = ["version"]
 name = "pybes3"
 readme = "README.md"
@@ -79,7 +79,7 @@ cmake.build-type = "Release"
 cmake.source-dir = "kernels"
 metadata.version.provider = "scikit_build_core.metadata.setuptools_scm"
 sdist.exclude = ["tools"]
-sdist.include = ["src/pybes3/_version.py"]
+sdist.include = ["src/pybes3/_version.py", "CITATION.cff"]
 wheel.packages = ["src/pybes3"]
 
 [tool.setuptools_scm]  # Section required

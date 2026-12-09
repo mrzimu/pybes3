@@ -1,6 +1,6 @@
 # Pybes3
 
-Pybes3 is a Python module that aims to make it easier for BES3 users to work with Python.
+Pybes3 is a Python module for working with BES3 data.
 
 > [!TIP]
 > If you have any suggestions, questions, or issues, please feel free to open an [issue](https://github.com/mrzimu/pybes3/issues/new/choose).
@@ -70,6 +70,23 @@ At the moment, Pybes3 provides:
 - **Geometry**: Retrieve and compute geometry information of detectors.
 
 - **Helix operations**: Parse and transform helix parameters.
+
+## Citation
+
+If you use Pybes3 in a publication, please cite the version you used. The metadata is kept in [`CITATION.cff`](CITATION.cff), which GitHub's **Cite this repository** button and reference managers can import directly.
+
+```bibtex
+@software{pybes3,
+  author  = {Li, Mingrun},
+  title   = {Pybes3},
+  version = {X.Y.Z},
+  url     = {https://github.com/mrzimu/pybes3},
+  note    = {Institute of High Energy Physics, Chinese Academy of Sciences},
+  license = {MIT}
+}
+```
+
+Replace `X.Y.Z` with the installed version, printed by `python -c "import pybes3; print(pybes3.__version__)"`. Pybes3 has no separate paper yet, so citing the software itself is enough.
 
 ## Performance
 

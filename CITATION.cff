@@ -1,0 +1,27 @@
+# Citation File Format (CFF) metadata for Pybes3.
+# GitHub renders the "Cite this repository" button from this file.
+#
+# `version` and `date-released` are intentionally omitted: Pybes3 derives its
+# version from the git tag at build time (setuptools-scm), so a pinned value
+# here would go stale between releases. Cite the tag or the installed version.
+cff-version: 1.2.0
+message: "If you use Pybes3 in your work, please cite it as below."
+type: software
+title: Pybes3
+abstract: "Pybes3 is a Python module for working with BES3 data. It reads rtraw, rec, dst and raw files, and provides detector identifier conversion, geometry information and helix operations."
+authors:
+  - family-names: Li
+    given-names: Mingrun
+    email: mrli@ihep.ac.cn
+    affiliation: "Institute of High Energy Physics, Chinese Academy of Sciences"
+repository-code: "https://github.com/mrzimu/pybes3"
+url: "https://pybes3.readthedocs.io/en/stable/"
+license: MIT
+keywords:
+  - BES3
+  - BESIII
+  - BOSS
+  - high energy physics
+  - particle physics
+  - ROOT
+  - data analysis

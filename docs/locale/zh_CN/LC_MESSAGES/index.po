@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Pybes3 0.5\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 20:08+0800\n"
+"POT-Creation-Date: 2026-12-09 21:35+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_CN\n"
@@ -19,34 +19,32 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../docs/index.md:150
+#: ../../docs/index.md:152
 msgid "Convention"
 msgstr "约定"
 
-#: ../../docs/index.md:39 ../../docs/index.md:159
-#: 71022f0b31e049c5b3384abfa9bada71
+#: ../../docs/index.md:39 ../../docs/index.md:161
+#: 90a4398d062f4ef2ac5381db200c674e
 msgid "User manual"
 msgstr "用户指南"
 
-#: ../../docs/index.md:175
+#: ../../docs/index.md:177
 msgid "API Reference"
 msgstr "API 参考"
 
-#: ../../docs/index.md:1 5a21dc18572a4f23b151d5bd191f0b3a
+#: ../../docs/index.md:1 f496145c983d4beeb5db094ac45ac068
 msgid "Documentation for Pybes3"
 msgstr "Pybes3 文档"
 
-#: ../../docs/index.md:3 5b78659418a74916b3b31e2cdddd3a8c
-msgid ""
-"Pybes3 is a Python module that aims to make it easier for BES3 users to "
-"work with Python."
-msgstr "Pybes3 是一个 Python 模块，旨在让 BES3 用户更方便地用 Python 处理数据。"
+#: ../../docs/index.md:3 31015da349584b178826eaf08498c252
+msgid "Pybes3 is a Python module for working with BES3 data."
+msgstr "Pybes3 是一个用于处理 BES3 数据的 Python 模块。"
 
-#: ../../docs/index.md:5 9353e824cede4da786868afbc9ee7864
+#: ../../docs/index.md:5 b0312b35f9dc4737b4ad28941732cc3d
 msgid "Help us improve Pybes3!"
 msgstr "帮助我们改进 Pybes3！"
 
-#: ../../docs/index.md:8 da49308644b8406bb86cb33f69b89a5f
+#: ../../docs/index.md:8 a7ff0b11aa774ad3ab476ff356f053f7
 msgid ""
 "If you have any suggestions, questions, or issues, please feel free to "
 "[open an issue](https://github.com/mrzimu/pybes3/issues/new/choose)."
@@ -54,17 +52,17 @@ msgstr ""
 "如果你有任何建议、疑问或问题，欢迎[提交 "
 "issue](https://github.com/mrzimu/pybes3/issues/new/choose)。"
 
-#: ../../docs/index.md:12 661e03176cf8407f8227900dce32238f
+#: ../../docs/index.md:12 3a9596e5131245fcb874745de29d5402
 msgid "See Also"
 msgstr "另请参阅"
 
-#: ../../docs/index.md:15 7d2fae173cc74531bc2a5dd5bafc06ce
+#: ../../docs/index.md:15 1e735e24211e4a94b59c1055712eafcb
 msgid ""
 "It is highly recommended to take a look at these Python modules before "
 "using Pybes3:"
 msgstr "强烈建议在使用 Pybes3 之前先了解以下 Python 模块："
 
-#: ../../docs/index.md:17 81cd5b72d0114f3aac5525b24f36c402
+#: ../../docs/index.md:17 da3e9c3274af429bac6682a7d0da3711
 msgid ""
 "[`awkward`](https://awkward-array.org/doc/stable/index.html): A Python "
 "module that can handle ragged-like array."
@@ -72,7 +70,7 @@ msgstr ""
 "[`awkward`](https://awkward-"
 "array.org/doc/stable/index.html)：一个可处理不规则（ragged）数组的 Python 模块。"
 
-#: ../../docs/index.md:18 7097cb7f5ba840fca74da6447fbc67eb
+#: ../../docs/index.md:18 5d0ae689ae7a44e68602f90d4aecc713
 msgid ""
 "[`uproot`](https://uproot.readthedocs.io/en/stable/): A ROOT I/O Python "
 "module. Pybes3 uses `uproot` to read BES3 ROOT files."
@@ -80,67 +78,67 @@ msgstr ""
 "[`uproot`](https://uproot.readthedocs.io/en/stable/)：一个 ROOT I/O 的 Python"
 " 模块。Pybes3 使用 `uproot` 读取 BES3 的 ROOT 文件。"
 
-#: ../../docs/index.md:24 2749d916faab4d93b7c30dc946e0aa25
+#: ../../docs/index.md:24 009b2e4728fe4487a4cbf75d3933d721
 msgid "Install Pybes3 using pip"
 msgstr "使用 pip 安装 Pybes3"
 
-#: ../../docs/index.md:28 1f9efe06238f4bc3803542cdadf09865
+#: ../../docs/index.md:28 aa640fc929e74a7baf982df045dac8c0
 msgid "Get Pybes3 from PyPI."
 msgstr "从 PyPI 获取 Pybes3。"
 
-#: ../../docs/index.md:31 def0312873a14bcdbd81a85deee8d77f
+#: ../../docs/index.md:31 7537383bc7a9468898e2b676703eedc7
 msgid "Get started with user manual"
 msgstr "从用户指南开始"
 
-#: ../../docs/index.md:35 f9d0993b39da488ca80ae3427392e286
+#: ../../docs/index.md:35 07d95209f42c4d0a83bcff7937b8d190
 msgid "Learn how to read data and use detector utilities."
 msgstr "学习如何读取数据并使用探测器工具。"
 
 #: ../../docs/index.md:44 ../../docs/index.md:77
-#: 16f90e7d477e4b42bbddc1a769a782bc cae7717e94ca4921b4244e524f4c389f
+#: e89e931bcc014f1c84525c842c52729e eb5980d56ca845e3a7bf8a6320aee389
 msgid "Data reading"
 msgstr "数据读取"
 
-#: ../../docs/index.md:48 5039b72988ed45008e0308681c9752d2
+#: ../../docs/index.md:48 9015ed19dabe4724b60bf35300e953cc
 msgid "Read `rtraw`, `rec`, `dst`, and even `raw` files."
 msgstr "读取 `rtraw`、`rec`、`dst` 乃至 `raw` 文件。"
 
-#: ../../docs/index.md:51 a4c8d5c3b8334111a1064d38042eccbe
+#: ../../docs/index.md:51 50653e63bf89415cb490c5199e716d4f
 msgid "Global ID (gid)"
 msgstr "全局 ID（gid）"
 
-#: ../../docs/index.md:55 70b1fd0fdaac40c396160e3f05821e06
+#: ../../docs/index.md:55 f9afc7bb17c74fc9a65e7582af1f4dbc
 msgid "Zero-based global ID (gid) for detector elements in Pybes3."
 msgstr "Pybes3 中探测器元素的全局 ID（gid），从 0 开始。"
 
-#: ../../docs/index.md:58 471288982fab47389c1146de82917a6f
+#: ../../docs/index.md:58 db0f67e4098741e8b00466495aafbd0e
 msgid "BOSS identifier"
 msgstr "BOSS 探测器标识符"
 
-#: ../../docs/index.md:62 b6678de1c19746aeba999e667447277d
+#: ../../docs/index.md:62 598ef90288144eaebd180194893cacb6
 msgid "Convert BOSS detector identifier number to a human-readable format."
 msgstr "把 BOSS 探测器标识符编号转换为易读的形式。"
 
-#: ../../docs/index.md:65 eab077a6a95b48f8b943a9c57b7688eb
+#: ../../docs/index.md:65 c1591959b8a94c0083b1967a9621fef2
 msgid "Helix operations"
 msgstr "螺旋线参数操作"
 
-#: ../../docs/index.md:69 c64faeb466594e58b96b5abaa6b2daff
+#: ../../docs/index.md:69 6b37e219ccb74660afa8af60c2fe6df0
 msgid "Parse and transform helix parameters."
 msgstr "解析并变换螺旋线参数。"
 
-#: ../../docs/index.md:73 7e66f42bd6664529bb80f2a4273e16fa
+#: ../../docs/index.md:73 1cbb96796b5a4372a8dcebb3d83b7941
 msgid "Performance"
 msgstr "性能"
 
-#: ../../docs/index.md:75 f5268d8e50224ecfb5107712e17440fd
+#: ../../docs/index.md:75 1b5d6015a16347369dde9322a72dfddb
 msgid ""
 "Pybes3 is designed to be fast and efficient. It uses C++ to accelerate "
 "some of the operations, such as helix operations, detector identifier "
 "conversion, etc."
 msgstr "Pybes3 注重速度与效率，部分操作（如螺旋线参数运算、探测器标识符转换等）使用 C++ 加速。"
 
-#: ../../docs/index.md:79 f08c1a11e5654b0dbd8c101c7755b85c
+#: ../../docs/index.md:79 b84730bd9c794765b59a4cb23ddbf950
 msgid ""
 "The benchmark compares three readers on identical work: the seven Dst "
 "collections of every event are decoded and nothing is written back. The "
@@ -150,83 +148,83 @@ msgstr ""
 "该基准在相同的工作量下比较三个读取器：每个事件的七个 Dst 集合都会被解码，且不写回任何内容。`Event` tree "
 "的其他分支（`TEvtHeader`、`TTrigEvent`、`TEvtRecObject`、`THltEvent`）不会被读取。"
 
-#: ../../docs/index.md:81 0759b3155a254aff8b45689a0cbcef32
+#: ../../docs/index.md:81 a89630837f934ca5924e316b07344c2e
 msgid "All readers read the same sub-branches of `TDstEvent`:"
 msgstr "所有读取器都读取 `TDstEvent` 的相同子分支："
 
-#: ../../docs/index.md:65 6452942d55c64fa6951d8e0d0133c535
+#: ../../docs/index.md:65 2db0c8a6d99547508d3dd481424318e0
 msgid "Branch"
 msgstr "分支"
 
-#: ../../docs/index.md:65 ef7ac745f40a4c3a9e63b7ce9e82d53a
+#: ../../docs/index.md:65 e733443b758048d48f2d723925391dfc
 msgid "Collection"
 msgstr "集合"
 
-#: ../../docs/index.md:65 0b7cacd1ee27470f8af6dce6dc1dc1d2
+#: ../../docs/index.md:65 919f5728ad684630a9793eda12bde687
 msgid "`TDstEvent/m_mdcTrackCol`"
 msgstr "`TDstEvent/m_mdcTrackCol`"
 
-#: ../../docs/index.md:65 9b83126e8a4d4937a3e8ad9dd98ae3e6
+#: ../../docs/index.md:65 47e81fa14b8d48ee8a2c514d5fed530a
 msgid "`DstMdcTrackCol`"
 msgstr "`DstMdcTrackCol`"
 
-#: ../../docs/index.md:65 dcd3b70a726d42dc83cf9bce7687a8a8
+#: ../../docs/index.md:65 5cc10c5070824208ae9f283b3ccd3cc6
 msgid "`TDstEvent/m_mdcKalTrackCol`"
 msgstr "`TDstEvent/m_mdcKalTrackCol`"
 
-#: ../../docs/index.md:65 d9de16976f7541268f1dbd8a878da389
+#: ../../docs/index.md:65 66fc2b37ca6e43c6bf1e624398777c60
 msgid "`DstMdcKalTrackCol`"
 msgstr "`DstMdcKalTrackCol`"
 
-#: ../../docs/index.md:65 89e26771cddb49d291786379d59eb962
+#: ../../docs/index.md:65 2f3638dfd9bd4a76afece16b4de82703
 msgid "`TDstEvent/m_mdcDedxCol`"
 msgstr "`TDstEvent/m_mdcDedxCol`"
 
-#: ../../docs/index.md:65 bf680f6c9e5f46858352e4e83224cca3
+#: ../../docs/index.md:65 6b940802a6de452fabefc830e54c6be1
 msgid "`DstMdcDedxCol`"
 msgstr "`DstMdcDedxCol`"
 
-#: ../../docs/index.md:65 6179bf08322746c99b77ed0de8a20d75
+#: ../../docs/index.md:65 40c24bfe99ea4893b6d15f86170dc215
 msgid "`TDstEvent/m_extTrackCol`"
 msgstr "`TDstEvent/m_extTrackCol`"
 
-#: ../../docs/index.md:65 d6343991de6347669a21d777d6a2fbc6
+#: ../../docs/index.md:65 2d28925d188a447799b706b31e934487
 msgid "`DstExtTrackCol`"
 msgstr "`DstExtTrackCol`"
 
-#: ../../docs/index.md:65 d8cda17ba9c746de92da12bb8e173627
+#: ../../docs/index.md:65 d11aca6b165a4c20a4ce716205974724
 msgid "`TDstEvent/m_tofTrackCol`"
 msgstr "`TDstEvent/m_tofTrackCol`"
 
-#: ../../docs/index.md:65 9c5405b1edbd4faa89e367ef809b99c1
+#: ../../docs/index.md:65 99a52b56949b41d182d9babaac42c5b9
 msgid "`DstTofTrackCol`"
 msgstr "`DstTofTrackCol`"
 
-#: ../../docs/index.md:65 803631e9f1de431788a908e5d64eb7bb
+#: ../../docs/index.md:65 da23712b3d2a433397c4d0c55fa5b6cc
 msgid "`TDstEvent/m_emcTrackCol`"
 msgstr "`TDstEvent/m_emcTrackCol`"
 
-#: ../../docs/index.md:65 5aaeac67d5414b24892719022b7182ad
+#: ../../docs/index.md:65 2b343150b9b64ba5932021c228887619
 msgid "`DstEmcShowerCol`"
 msgstr "`DstEmcShowerCol`"
 
-#: ../../docs/index.md:65 5f24cca2a1034e2ea1ea321f9210164e
+#: ../../docs/index.md:65 3d368ec180af4f09b9834a3ba4521eb6
 msgid "`TDstEvent/m_mucTrackCol`"
 msgstr "`TDstEvent/m_mucTrackCol`"
 
-#: ../../docs/index.md:65 79518548c27a42abba6fea73235ca157
+#: ../../docs/index.md:65 40c357a187d34602bddfe41893aaf171
 msgid "`DstMucTrackCol`"
 msgstr "`DstMucTrackCol`"
 
-#: ../../docs/index.md:93 873cee2ba8214ed0aa5a2cb5c41dcdd9
+#: ../../docs/index.md:93 1e13ddefd6e44c4c8e5a84bf718214d6
 msgid ""
-"Pybes3 reads those sub-branches of `TDstEvent` with `uproot`, using the default "
-"`\"cpp\"` reader backend of `uproot-custom`:"
+"Pybes3 reads those sub-branches of `TDstEvent` with `uproot`, using the "
+"default `\"cpp\"` reader backend of `uproot-custom`:"
 msgstr ""
 "Pybes3 用 `uproot` 读取 `TDstEvent` 的这些子分支，使用的是 `uproot-custom` 默认的 "
 "`\"cpp\"` 读取后端："
 
-#: ../../docs/index.md:114 3b81fd88e9fc4265a021ab0697f864ae
+#: ../../docs/index.md:115 da47449a6f43493f850ada7cf160d057
 msgid ""
 "A plain ROOT C++ program opens the same file, points a branch address at "
 "the `TDstEvent` object, enables the same sub-branches and loops over "
@@ -236,7 +234,7 @@ msgstr ""
 "一个纯 ROOT 的 C++ 程序打开同一个文件，把分支地址指向 `TDstEvent` 对象，启用相同的子分支，然后循环调用 "
 "`TTree::GetEntry`。这是不借助实验组框架时最快的读取方式。"
 
-#: ../../docs/index.md:116 143ff2843d504ed4ac13b6c0759082d1
+#: ../../docs/index.md:117 cbffed7da85646d19725f382dd16ca36
 msgid ""
 "A BOSS job loops over all events and reads the same collections through "
 "the transient data store, so each collection is first converted from its "
@@ -245,7 +243,7 @@ msgstr ""
 "一个 BOSS 作业遍历所有事件，并通过 transient data store 读取相同的集合，因此每个集合都会先由 Gaudi "
 "converter 从 ROOT 表示转换成 data store 对象。"
 
-#: ../../docs/index.md:118 10e63375ad0d4537bb33db57d2e58010
+#: ../../docs/index.md:119 dcfa341eea8d419d8d12667039ee4eab
 msgid ""
 "Each point is measured with `hyperfine`, using two warm-up runs and five "
 "measured runs, for `1000`, `5000`, `10000`, `50000` and `100000` events."
@@ -253,7 +251,7 @@ msgstr ""
 "每个数据点都用 `hyperfine` 测量，先做两次预热运行，再做五次正式测量，事件数依次为 "
 "`1000`、`5000`、`10000`、`50000` 和 `100000`。"
 
-#: ../../docs/index.md:120 c0c5a46039594ecf8bf101988b35b138
+#: ../../docs/index.md:121 5827c28b887e49c1a952536518105659
 msgid ""
 "The benchmark machine is an `AMD EPYC 9654` (96 cores) and the input file"
 " is "
@@ -262,65 +260,65 @@ msgstr ""
 "基准测试机器为 `AMD EPYC 9654`（96 核），输入文件为 "
 "`/bes3fs/offline/data/712-1/psipp/round17/dst/231029/run_0078615_All_file001_SFO-1.dst`。"
 
-#: ../../docs/index.md:122 0ab908c0ef3d410793c0b59e1882469f
+#: ../../docs/index.md:123 76adb84981ee471da6c829fa4a607f1a
 msgid "The results are shown below:"
 msgstr "结果如下："
 
-#: ../../docs/index.md:129 5863168d63d14f00a3216cf00eed8693
+#: ../../docs/index.md:130 a9f7178c3bd346f1a9897793e749c102
 msgid ""
 "Fitting the reading time with `t = a + b * N` separates the fixed start-"
 "up cost from the per-event cost:"
 msgstr "用 `t = a + b * N` 拟合读取时间，可以把固定的启动开销与每事件开销分开："
 
-#: ../../docs/index.md:65 ec93b5474d8a4653a3b083d6b8c551c9
+#: ../../docs/index.md:65 66f05703713847ffbd81187442256603
 msgid "Reader"
 msgstr "读取器"
 
-#: ../../docs/index.md:65 aca54b7f8a3f40ef83a3527ff2cc1280
+#: ../../docs/index.md:65 286e0731ec0e4873b65d7efd8773551f
 msgid "Start-up time (ms)"
 msgstr "启动时间（ms）"
 
-#: ../../docs/index.md:65 605be4ebde4542499bf7393ede93aa7e
+#: ../../docs/index.md:65 1894a77a9bfd4c2ca86f97653d2e3173
 msgid "Time per event (µs)"
 msgstr "每事件耗时（µs）"
 
-#: ../../docs/index.md:65 551e1804f3294da8aee2b2b6d8d1cb80
+#: ../../docs/index.md:65 7dfb32e1fdd3496b8af6895a02cc4008
 msgid "BOSS"
 msgstr "BOSS"
 
-#: ../../docs/index.md:65 54d6df97eddf4a128e69caac600755b3
+#: ../../docs/index.md:65 db3411b5ddc84696afe0064328d93157
 msgid "658"
 msgstr "658"
 
-#: ../../docs/index.md:65 79bf05b4ee454ae69e05e9b36bf3adce
+#: ../../docs/index.md:65 25ab607a8a214054b77e099a05b12cae
 msgid "55.2"
 msgstr "55.2"
 
-#: ../../docs/index.md:65 0beea8a3ea274beda75444050924866b
+#: ../../docs/index.md:65 110c1587177e42b0acff4d34148bac09
 msgid "Plain ROOT"
 msgstr "纯 ROOT"
 
-#: ../../docs/index.md:65 3afeb23331e04f74a768c31194e03a3c
+#: ../../docs/index.md:65 39db9295e04344efb6d70d64d33e94a0
 msgid "429"
 msgstr "429"
 
-#: ../../docs/index.md:65 be4d890fa3b3411a911f4784136353f7
+#: ../../docs/index.md:65 afbafd2ae7c0479a9c677d103e4c7569
 msgid "23.6"
 msgstr "23.6"
 
-#: ../../docs/index.md:65 a9fa7dcc67a04d6ca5881d761b06704c
+#: ../../docs/index.md:65 ba01232ab9a54f0cb2422fe8c91ff182
 msgid "Pybes3"
 msgstr "Pybes3"
 
-#: ../../docs/index.md:65 86e6d9db5b4848179753cff56d79c3bd
+#: ../../docs/index.md:65 de331a42dc1b4f9e93dcb3aa145eacc8
 msgid "566"
 msgstr "566"
 
-#: ../../docs/index.md:65 45ed5992f539418f85e98ea763c95c0c
+#: ../../docs/index.md:65 182d1ac0bdb741e3a1399f364ebfe7f1
 msgid "24.3"
 msgstr "24.3"
 
-#: ../../docs/index.md:137 01edf74470374d5b9a2accafae0a2379
+#: ../../docs/index.md:138 ed6003e4c304408dbfc833eef6b32add
 msgid ""
 "BOSS pays 55.2 µs per event, more than twice what the other readers pay, "
 "because the Gaudi converters rebuild every collection in the transient "
@@ -330,7 +328,7 @@ msgstr ""
 "BOSS 每事件要付出 55.2 µs，超过另外两个读取器的两倍，因为 Gaudi converter 要在 transient data "
 "store 中重建每个集合。三种情况下文件都只读取一次，多出来的时间是转换，而不是 I/O。"
 
-#: ../../docs/index.md:139 72ab037137a54367a01aa44529a49872
+#: ../../docs/index.md:140 7963f74e1cf3463aa1cc71073ac714cd
 msgid ""
 "Pybes3 is almost on top of plain ROOT at 24.3 µs per event against 23.6 "
 "µs. The few percent in between is the cost of building the awkward arrays"
@@ -342,7 +340,7 @@ msgstr ""
 "awkward 数组的开销；由于 C++ kernel 是针对 BES3 事件布局生成的，解码本身并不比通用的 ROOT object "
 "streamer 更贵。"
 
-#: ../../docs/index.md:141 c3c3b9509a77495a90a75600f9ff7bab
+#: ../../docs/index.md:142 230a9510f33a444c9e10e1c0ad693496
 msgid ""
 "Start-up goes the other way: Pybes3 spends 566 ms before the first event "
 "against 429 ms for plain ROOT, mostly importing the module and loading "

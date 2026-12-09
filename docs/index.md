@@ -1,6 +1,6 @@
 # Documentation for Pybes3
 
-Pybes3 is a Python module that aims to make it easier for BES3 users to work with Python.
+Pybes3 is a Python module for working with BES3 data.
 
 :::{admonition} Help us improve Pybes3!
 :class: note
@@ -146,6 +146,7 @@ Start-up goes the other way: Pybes3 spends 566 ms before the first event against
 :maxdepth: 2
 
 installation
+citation
 :::
 
 :::{toctree}
