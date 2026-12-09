@@ -125,11 +125,13 @@ def parse_mdc_id(mdc_id: IntLike) -> ak.Array | dict[str, np.ndarray | int]:
     Returns:
         The parsed MDC digi ID.
     """
+    layer = mdc_id_to_layer(mdc_id)
+    wire = mdc_id_to_wire(mdc_id)
 
     res = {
-        "gid": mdc_id_to_gid(mdc_id),
-        "layer": mdc_id_to_layer(mdc_id),
-        "wire": mdc_id_to_wire(mdc_id),
+        "gid": get_mdc_gid(layer, wire),
+        "layer": layer,
+        "wire": wire,
         "is_stereo": mdc_id_to_is_stereo(mdc_id),
     }
 
@@ -716,6 +718,24 @@ def get_muc_id(part: IntLike, segment: IntLike, layer: IntLike, channel: IntLike
         The MUC digi ID.
     """
     return _ufuncs.get_muc_id(part, segment, layer, channel)
+
+
+def muc_id_to_gid(muc_id: IntLike) -> IntLike:
+    """
+    Convert MUC digi ID to strip global ID (gid).
+
+    Parameters:
+        muc_id: The MUC digi ID array or value.
+
+    Returns:
+        The strip global ID.
+    """
+    return get_muc_gid(
+        muc_id_to_part(muc_id),
+        muc_id_to_segment(muc_id),
+        muc_id_to_layer(muc_id),
+        muc_id_to_channel(muc_id),
+    )
 
 
 def muc_id_to_gap(muc_id: IntLike) -> IntLike:

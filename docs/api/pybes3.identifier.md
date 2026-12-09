@@ -91,6 +91,8 @@ These methods parse the given ID and return the corresponding components. They a
 
 .. autofunction:: pybes3.identifier.get_muc_id
 
+.. autofunction:: pybes3.identifier.muc_id_to_gid
+
 .. autofunction:: pybes3.identifier.muc_id_to_gap
 
 .. autofunction:: pybes3.identifier.muc_id_to_strip
