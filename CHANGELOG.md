@@ -1,3 +1,114 @@
+## v0.5.8
+
+* feat(io): decode lumi, HLT, ZDD and MC particles from raw files by @mrzimu in https://github.com/mrzimu/pybes3/pull/121
+* refactor(io)!: make the event header a filterable raw field by @mrzimu in https://github.com/mrzimu/pybes3/pull/122
+* docs: rewrite the data reading benchmark and add its harness by @mrzimu in https://github.com/mrzimu/pybes3/pull/117
+* docs: fix image and improve render resolution by @mrzimu in https://github.com/mrzimu/pybes3/pull/118
+* docs: call the framework BOSS and drop the backticks by @mrzimu in https://github.com/mrzimu/pybes3/pull/119
+* docs: align the DST reading snippet with the benchmark harness by @mrzimu in https://github.com/mrzimu/pybes3/pull/120
+
+## v0.5.7
+
+* feat: add supports for uproot-custom detree backend by @mrzimu in https://github.com/mrzimu/pybes3/pull/115
+* fix: use int64 for offsets in Bes3TObjArrayReader and Bes3PyTObjArrayReader by @mrzimu in https://github.com/mrzimu/pybes3/pull/112
+* refactor(io): add batched iteration over raw files by @mrzimu in https://github.com/mrzimu/pybes3/pull/116
+* chore: update pre-commit hooks by @pre-commit-ci[bot] in https://github.com/mrzimu/pybes3/pull/111
+* docs: add Chinese translations for user manual sections by @mrzimu in https://github.com/mrzimu/pybes3/pull/113
+* docs: update docstrings to follow Google-style format and improve clarity by @mrzimu in https://github.com/mrzimu/pybes3/pull/114
+
+## v0.5.6
+
+* feat: add raw data utility algorithms and update documentation by @mrzimu in https://github.com/mrzimu/pybes3/pull/105
+* feat: add MC particle status parsing methods by @mrzimu in https://github.com/mrzimu/pybes3/pull/109
+* feat: add charge_fc and time_ns fields to CGEM digi parsing and tests by @mrzimu in https://github.com/mrzimu/pybes3/pull/107
+* fix(docs): render custom admonition titles by @mrzimu in https://github.com/mrzimu/pybes3/pull/104
+* docs: update data reading examples and add BOSS equivalence notes for MDC and TOF calculations by @mrzimu in https://github.com/mrzimu/pybes3/pull/106
+* chore: add geometry export tools for MUC and TOF detectors by @mrzimu in https://github.com/mrzimu/pybes3/pull/108
+* chore: reorganize tests for sub-detectors by @mrzimu in https://github.com/mrzimu/pybes3/pull/110
+
+## v0.5.5
+
+* fix: helix_awk throw exception when receiving an ak.Record as input by @mrzimu in https://github.com/mrzimu/pybes3/pull/99
+* fix: standardize variable naming in CGEM cluster reader and factory by @mrzimu in https://github.com/mrzimu/pybes3/pull/103
+* chore: update pre-commit hooks by @pre-commit-ci[bot] in https://github.com/mrzimu/pybes3/pull/98
+* fix(docs): pin pymdown-extensions<12.2 to fix mkdocs build by @mrzimu with @Copilot in https://github.com/mrzimu/pybes3/pull/100
+* docs: migrate documentation to Sphinx and update project name to Pybes3 by @mrzimu in https://github.com/mrzimu/pybes3/pull/101
+* @mrzimu with @Copilot made their first contribution in https://github.com/mrzimu/pybes3/pull/100
+
+## v0.5.4
+
+* feat: add TOF, MUC and CGEM geometry methods by @mrzimu in https://github.com/mrzimu/pybes3/pull/97
+
+## v0.5.3
+
+* docs: remove absolute paths from data reading examples by @mrzimu in https://github.com/mrzimu/pybes3/pull/93
+* chore: update pre-commit hooks by @pre-commit-ci[bot] in https://github.com/mrzimu/pybes3/pull/94
+* chore: adopt to uproot-custom v2.5 by @mrzimu in https://github.com/mrzimu/pybes3/pull/95
+
+## v0.5.2
+
+* feat: add EMC energy calculation function `emc_adc_to_charge` with tests by @mrzimu in https://github.com/mrzimu/pybes3/pull/88
+* refactor: move modules in `detector` to top-level by @mrzimu in https://github.com/mrzimu/pybes3/pull/89
+* fix: update ruff configuration and resolve ruff warnings by @mrzimu in https://github.com/mrzimu/pybes3/pull/92
+* feat: update project description and add AGENTS.md for project guidelines by @mrzimu in https://github.com/mrzimu/pybes3/pull/90
+* chore: update pre-commit hooks by @pre-commit-ci[bot] in https://github.com/mrzimu/pybes3/pull/91
+
+## v0.5.1
+
+* fix: correct the capitalization of CgemCluster's fields by @mrzimu in https://github.com/mrzimu/pybes3/pull/84
+* refactor: remove range checks in detectors ufuncs by @mrzimu in https://github.com/mrzimu/pybes3/pull/85
+* refactor: rename "idx" back to "gid" by @mrzimu in https://github.com/mrzimu/pybes3/pull/87
+
+## v0.5.0
+
+* fix: add '-Wall -Werror' options and clear all warnings in C++ kernels by @mrzimu in https://github.com/mrzimu/pybes3/pull/83
+* refactor: drop numba to improve importing performance by @mrzimu in https://github.com/mrzimu/pybes3/pull/81
+* refactor: rename 'Global ID' to 'Indexing' by @mrzimu in https://github.com/mrzimu/pybes3/pull/82
+* chore: add dependency on run-pytest for build-sdist job by @mrzimu in https://github.com/mrzimu/pybes3/pull/79
+* chore: update pre-commit hooks by @pre-commit-ci[bot] in https://github.com/mrzimu/pybes3/pull/80
+
+## v0.4.4
+
+* feat: add TOF hit status functions by @mrzimu in https://github.com/mrzimu/pybes3/pull/77
+* perf: explicitly specify return type of vectorized functions to save memory usage by @mrzimu in https://github.com/mrzimu/pybes3/pull/78
+* chore: adopt to uproot-custom v2.4 by @mrzimu in https://github.com/mrzimu/pybes3/pull/74
+* chore: update pre-commit hooks by @pre-commit-ci[bot] in https://github.com/mrzimu/pybes3/pull/75
+* docs: restructure documentation and add new sections for detector types by @mrzimu in https://github.com/mrzimu/pybes3/pull/76
+
+## v0.4.3
+
+* fix: Update data types for various constants and variables to avoid unexpected overflow by @mrzimu in https://github.com/mrzimu/pybes3/pull/71
+* fix: add `cache=True` back for cgem vectorized functions by @mrzimu in https://github.com/mrzimu/pybes3/pull/72
+* refactor: Optimize geometry data loading and update related functions by @mrzimu in https://github.com/mrzimu/pybes3/pull/69
+* chore: update pre-commit hooks by @pre-commit-ci[bot] in https://github.com/mrzimu/pybes3/pull/70
+* docs: update detector documentation with new parsing functions and examples by @mrzimu in https://github.com/mrzimu/pybes3/pull/73
+
+## v0.4.2
+
+* feat: Support Python 3.14 and update CI actions by @mrzimu in https://github.com/mrzimu/pybes3/pull/68
+* refactor: Refactor identifier naming and update typing system by @mrzimu in https://github.com/mrzimu/pybes3/pull/66
+* refactor: Unify fields of raw/rtraw digi reading by @mrzimu in https://github.com/mrzimu/pybes3/pull/67
+
+## v0.4.1
+
+* feat: Implement BES3 raw data reading logics referring to BOSS by @mrzimu in https://github.com/mrzimu/pybes3/pull/65
+
+## v0.4.0
+
+* feat: Add TOF and CGEM gid methods by @mrzimu in https://github.com/mrzimu/pybes3/pull/63
+* fix: Typename handling and mappings in bes3_branch2types by @mrzimu in https://github.com/mrzimu/pybes3/pull/54
+* refactor: move `detectors.geometry` submodule into `detectors` module by @mrzimu in https://github.com/mrzimu/pybes3/pull/61
+* docs: Correct typo in optional parameter comment for helix_obj by @mrzimu in https://github.com/mrzimu/pybes3/pull/51
+* chore: auto-update pre-commit hooks and uv lock by @github-actions[bot] in https://github.com/mrzimu/pybes3/pull/52
+* docs: Enhance documentation clarity and structure across multiple files by @mrzimu in https://github.com/mrzimu/pybes3/pull/53
+* docs: Update `CHANGELOG.md` until `v0.3.15` by @mrzimu in https://github.com/mrzimu/pybes3/pull/55
+* ci: Update github action versions by @mrzimu in https://github.com/mrzimu/pybes3/pull/56
+* ci: Update CI action versions and optimize commands by @mrzimu in https://github.com/mrzimu/pybes3/pull/57
+* chore: Adopt to uproot-custom v2.3 by @mrzimu in https://github.com/mrzimu/pybes3/pull/59
+* chore: update pre-commit hooks by @pre-commit-ci[bot] in https://github.com/mrzimu/pybes3/pull/60
+* refactor: move `helix` into root namespace and remove `tracks` submodule by @mrzimu in https://github.com/mrzimu/pybes3/pull/62
+* docs: Update API documentation for GID parsing methods by @mrzimu in https://github.com/mrzimu/pybes3/pull/64
+
 ## v0.3.15
 
 * feat: Implement REID to TEID conversion for raw binary data by @mrzimu in https://github.com/mrzimu/pybes3/pull/46
