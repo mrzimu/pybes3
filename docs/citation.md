@@ -19,4 +19,4 @@ Replace `X.Y.Z` with the version you used; `python -c "import pybes3; print(pybe
 
 ## Plain text
 
-Mingrun Li. Pybes3 (version X.Y.Z) [computer software]. Institute of High Energy Physics, Chinese Academy of Sciences. https://github.com/mrzimu/pybes3
+Mingrun Li. Pybes3 (version X.Y.Z) [computer software]. Institute of High Energy Physics, Chinese Academy of Sciences. [https://github.com/mrzimu/pybes3](https://github.com/mrzimu/pybes3)

@@ -73,7 +73,7 @@ At the moment, Pybes3 provides:
 
 ## Citation
 
-If you use Pybes3 in a publication, please cite the version you used. The metadata is kept in [`CITATION.cff`](CITATION.cff), which GitHub's **Cite this repository** button and reference managers can import directly.
+If you use Pybes3 in a publication, please cite the version you used. The metadata is kept in [`CITATION.cff`](https://github.com/mrzimu/pybes3/blob/main/CITATION.cff), which GitHub's **Cite this repository** button and reference managers can import directly.
 
 ```bibtex
 @software{pybes3,

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Pybes3 0.5\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 21:39+0800\n"
+"POT-Creation-Date: 2026-12-09 21:53+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_CN\n"
@@ -19,11 +19,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../docs/citation.md:1 7dd3900e73674e4ca3fbab8dc3b5d435
+#: ../../docs/citation.md:1 6baa5f43b583467db4719342050540c7
 msgid "Citation"
 msgstr "引用"
 
-#: ../../docs/citation.md:3 1b85555e70eb46dab9828a0f8c800cf0
+#: ../../docs/citation.md:3 eba322de22454e07acf3f8382b3022ba
 msgid ""
 "If you use Pybes3 in a publication, please cite the version you used. "
 "Pybes3 has no separate paper, so the software itself is the reference. "
@@ -37,11 +37,11 @@ msgstr ""
 "[`CITATION.cff`](https://github.com/mrzimu/pybes3/blob/main/CITATION.cff)"
 " 中，GitHub 的 **Cite this repository** 按钮和文献管理软件可以直接导入。"
 
-#: ../../docs/citation.md:5 e7554dd101d94af08bd349fd10ea8989
+#: ../../docs/citation.md:5 1be67887963849f299f6c47a56af4ef2
 msgid "BibTeX"
 msgstr "BibTeX"
 
-#: ../../docs/citation.md:18 a8f51505573641deab362045fe737baa
+#: ../../docs/citation.md:18 22573c2a05b541e8b578a22dfaedceb5
 msgid ""
 "Replace `X.Y.Z` with the version you used; `python -c \"import pybes3; "
 "print(pybes3.__version__)\"` prints the installed version, which matches "
@@ -50,17 +50,17 @@ msgstr ""
 "把 `X.Y.Z` 换成你实际使用的版本；`python -c \"import pybes3; "
 "print(pybes3.__version__)\"` 会打印已安装的版本，与发布所用的 git tag 一致。"
 
-#: ../../docs/citation.md:20 0cf2dbf4605d4818b47c433173a52d44
+#: ../../docs/citation.md:20 ce8d56c4bcdf442e93725e608af6fb08
 msgid "Plain text"
 msgstr "纯文本"
 
-#: ../../docs/citation.md:22 9447871432c544f48d37544ed563bfa9
+#: ../../docs/citation.md:22 3b4f39d5da9748bbb49f5e3bfbfd2648
 msgid ""
 "Mingrun Li. Pybes3 (version X.Y.Z) [computer software]. Institute of High"
 " Energy Physics, Chinese Academy of Sciences. "
-"https://github.com/mrzimu/pybes3"
+"[https://github.com/mrzimu/pybes3](https://github.com/mrzimu/pybes3)"
 msgstr ""
 "Mingrun Li. Pybes3 (version X.Y.Z) [computer software]. Institute of High"
 " Energy Physics, Chinese Academy of Sciences. "
-"https://github.com/mrzimu/pybes3"
+"[https://github.com/mrzimu/pybes3](https://github.com/mrzimu/pybes3)"
 
