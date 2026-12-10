@@ -31,8 +31,28 @@ source .venv/bin/activate
 | Preview docs | `source .venv/bin/activate && sphinx-autobuild docs build/docs -b dirhtml` |
 | Build Chinese docs | `source .venv/bin/activate && python -m sphinx -b dirhtml -W -D language=zh_CN docs build/docs-zh` |
 | Update doc translations | `source .venv/bin/activate && bash dev/update-docs-translations.sh` |
+| Prepare release metadata | Run the `Prepare release metadata` workflow (writes `CITATION.cff` and `CHANGELOG.md`); merge the PR, then tag |
+| Verify citation metadata | `source .venv/bin/activate && python dev/update-citation.py --check` |
 | Build package | `source .venv/bin/activate && python -m build` |
 | Install in dev mode | `source .venv/bin/activate && pip install -e .` |
+
+## Release
+
+Pybes3 has no version bump commit: the version comes from the git tag, so the release metadata is merged before the tag exists.
+
+1. Run the **Prepare release metadata** workflow (`.github/workflows/prepare-release.yml`, `workflow_dispatch`) with the version about to be released. It opens a pull request that sets `version` and `date-released` in `CITATION.cff` and prepends the notes GitHub generates from the merged pull requests since the previous tag to `CHANGELOG.md`.
+2. Merge that pull request, tag the merge commit (`vX.Y.Z`), and publish the GitHub release, which starts the PyPI upload.
+3. The upload is gated: `Upload Python Package` runs `python dev/update-citation.py --check` and stops when `CITATION.cff` still names the previous release.
+
+Both steps are plain scripts and can be run by hand:
+
+```bash
+source .venv/bin/activate
+python dev/update-citation.py --version X.Y.Z [--date YYYY-MM-DD]
+gh api --method POST "repos/mrzimu/pybes3/releases/generate-notes" \
+    -f tag_name=vX.Y.Z -f previous_tag_name=vPREVIOUS --jq .body \
+    | python dev/update-changelog.py --version X.Y.Z
+```
 
 ## Documentation Translations
 

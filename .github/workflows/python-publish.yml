@@ -19,9 +19,21 @@ jobs:
   build-wheels:
     uses: ./.github/workflows/build-wheels.yml
 
+  check-citation:
+    name: Check citation metadata
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # `git describe --tags` needs the full tag history
+
+      - name: Check CITATION.cff names the released version
+        run: python3 dev/update-citation.py --check
+
   pypi-publish:
     runs-on: ubuntu-latest
-    needs: [build-wheels]
+    needs: [build-wheels, check-citation]
     permissions:
       # IMPORTANT: this permission is mandatory for trusted publishing
       id-token: write
