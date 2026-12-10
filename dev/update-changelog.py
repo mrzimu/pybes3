@@ -8,9 +8,10 @@ Usage:
 
 The notes come from GitHub's own generator, so the categories in
 `.github/release.yml` and the pull request links match the GitHub release page.
-The generated `## What's Changed` header, the `### <category>` headings and the
-trailing `**Full Changelog**` line are dropped: `CHANGELOG.md` keeps one flat
-bullet list per version, like the entries written before.
+The generated `## What's Changed` header, the `### <category>` headings, the
+`made their first contribution` bullets and the trailing `**Full Changelog**`
+line are dropped: `CHANGELOG.md` keeps one flat bullet list per version, like the
+entries written before.
 Running the script again for the same version replaces that section instead of
 adding a second one, so a failed workflow can simply be dispatched again.
 """
@@ -23,6 +24,8 @@ import sys
 from pathlib import Path
 
 CHANGELOG = Path(__file__).resolve().parents[1] / "CHANGELOG.md"
+
+RELEASE_VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 
 
 def normalize(notes: str) -> str:
@@ -44,6 +47,8 @@ def normalize(notes: str) -> str:
         if not text or text.startswith("#") or text.startswith("<!--"):
             continue
         if text.startswith("**Full Changelog**"):
+            continue
+        if "made their first contribution" in text:
             continue
         bullets.append(text)
     if not bullets:
@@ -114,6 +119,8 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     version = args.version.strip().removeprefix("v")
+    if not RELEASE_VERSION.fullmatch(version):
+        parser.error(f"--version is not X.Y.Z: {args.version}")
     bullets = normalize(sys.stdin.read())
 
     path = Path(args.file)

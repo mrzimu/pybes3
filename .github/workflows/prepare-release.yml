@@ -4,12 +4,16 @@ name: Prepare release metadata
 # created after the metadata is merged. Dispatch this workflow with the version
 # that is about to be released, merge the pull request it opens, then tag that
 # merge commit and publish the release. `Upload Python Package` re-checks the
-# result and refuses to upload when CITATION.cff still names the previous
-# release.
+# result and refuses to upload unless CITATION.cff names exactly that tag.
+#
+# The notes come from `main` at dispatch time, so dispatch this workflow last: a
+# pull request merged in between reaches the tag without a changelog entry.
+# Dispatching again for the same version replaces its section.
 #
 # The pull request is opened with `GITHUB_TOKEN`: enable "Allow GitHub Actions
 # to create and approve pull requests" in Settings -> Actions -> General, and
-# expect no CI checks on it - the release workflow validates the result again.
+# expect no CI checks on it - the version gate and the CFF schema check run
+# again once the commit is on `main`.
 on:
   workflow_dispatch:
     inputs:
@@ -36,10 +40,21 @@ jobs:
       RELEASED: ${{ inputs.date }}
 
     steps:
+      - name: Check the inputs
+        run: |
+          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version must look like 0.6.0, got '${VERSION}'"
+            exit 1
+          fi
+          if [[ -n "${RELEASED}" && ! "${RELEASED}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::date must be YYYY-MM-DD, got '${RELEASED}'"
+            exit 1
+          fi
+
       - uses: actions/checkout@v6
         with:
           ref: main
-          fetch-depth: 0   # `git describe --tags` needs the full tag history
+          fetch-depth: 0   # update-citation.py compares against every tag
 
       - name: Write the release fields of CITATION.cff
         run: |

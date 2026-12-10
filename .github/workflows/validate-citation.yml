@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0   # `git describe --tags` needs the full tag history
+          fetch-depth: 0   # update-citation.py compares against every tag
 
       - uses: astral-sh/setup-uv@v7
         with:

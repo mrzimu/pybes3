@@ -26,10 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0   # `git describe --tags` needs the full tag history
+          fetch-depth: 0   # update-citation.py compares against every tag
 
       - name: Check CITATION.cff names the released version
-        run: python3 dev/update-citation.py --check
+        run: python3 dev/update-citation.py --check --expect "${GITHUB_REF_NAME}"
 
   pypi-publish:
     runs-on: ubuntu-latest

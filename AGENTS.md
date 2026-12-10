@@ -42,9 +42,11 @@ Pybes3 has no version bump commit: the version comes from the git tag, so the re
 
 1. Run the **Prepare release metadata** workflow (`.github/workflows/prepare-release.yml`, `workflow_dispatch`) with the version about to be released. It opens a pull request that sets `version` and `date-released` in `CITATION.cff` and prepends the notes GitHub generates from the merged pull requests since the previous tag to `CHANGELOG.md`.
 2. Merge that pull request, tag the merge commit (`vX.Y.Z`), and publish the GitHub release, which starts the PyPI upload.
-3. The upload is gated: `Upload Python Package` runs `python dev/update-citation.py --check` and stops when `CITATION.cff` still names the previous release.
+3. The upload is gated: `Upload Python Package` runs `python dev/update-citation.py --check --expect <tag>` and stops unless `CITATION.cff` names exactly the tag being published.
 
-Both steps are plain scripts and can be run by hand:
+The notes are generated from `main` when the workflow is dispatched, so dispatch it last, after the pull requests that belong to the release are merged: a pull request merged afterwards reaches the tag without a changelog entry. Re-running the workflow for the same version replaces its section instead of adding a second one. If a prepared release is abandoned, point `CITATION.cff` back at the newest tag, otherwise it keeps announcing a version that was never released.
+
+Both scripts are plain and can be run by hand:
 
 ```bash
 source .venv/bin/activate
