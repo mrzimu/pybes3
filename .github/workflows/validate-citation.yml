@@ -1,0 +1,38 @@
+name: Validate citation metadata
+
+# `CITATION.cff` is what GitHub's "Cite this repository" button and reference
+# managers read, so a malformed file silently degrades every generated citation.
+# Validate it against the Citation File Format schema, and check that it is not
+# older than the newest release tag.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-cff:
+    name: Validate CITATION.cff
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # update-citation.py compares against every tag
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.12'
+          activate-environment: true
+
+      - name: Validate CITATION.cff against the CFF schema
+        run: |
+          uv pip install cffconvert==2.0.0
+          cffconvert --validate
+
+      - name: Check CITATION.cff is not older than the newest tag
+        run: python3 dev/update-citation.py --check

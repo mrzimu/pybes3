@@ -1,10 +1,11 @@
 # Citation File Format (CFF) metadata for Pybes3.
 # GitHub renders the "Cite this repository" button from this file.
 #
-# `version` and `date-released` name the latest release, so that a citation
-# generated from this file carries a version and a year. Pybes3 has no version
-# bump commit (setuptools-scm reads the tag), so they are set as part of the
-# release, before the tag is created.
+# `version` and `date-released` name the release that is being prepared, so that
+# a citation generated from this file carries a version and a year. Pybes3 has
+# no version bump commit (setuptools-scm reads the tag), so the two fields are
+# written before tagging with `python dev/update-citation.py --version X.Y.Z`;
+# the release workflow refuses to upload when they lag behind the newest tag.
 cff-version: 1.2.0
 message: "If you use Pybes3 in your work, please cite it as below."
 type: software
