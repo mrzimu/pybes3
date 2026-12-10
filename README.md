@@ -80,13 +80,14 @@ If you use Pybes3 in a publication, please cite the version you used. The metada
   author  = {Li, Mingrun},
   title   = {Pybes3},
   version = {X.Y.Z},
+  date    = {YYYY-MM-DD},
   url     = {https://github.com/mrzimu/pybes3},
   note    = {Institute of High Energy Physics, Chinese Academy of Sciences},
   license = {MIT}
 }
 ```
 
-Replace `X.Y.Z` with the installed version, printed by `python -c "import pybes3; print(pybes3.__version__)"`. Pybes3 has no separate paper yet, so citing the software itself is enough.
+Replace `X.Y.Z` with the installed version and `YYYY-MM-DD` with its release date, the `date-released` field in [`CITATION.cff`](https://github.com/mrzimu/pybes3/blob/main/CITATION.cff); `python -c "import pybes3; print(pybes3.__version__)"` prints the installed version. Pybes3 has no separate paper yet, so citing the software itself is enough.
 
 ## Performance
 

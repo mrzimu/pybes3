@@ -202,13 +202,14 @@ If you use Pybes3 in a publication, please cite the version you used. Pybes3 has
   author  = {Li, Mingrun},
   title   = {Pybes3},
   version = {X.Y.Z},
+  date    = {YYYY-MM-DD},
   url     = {https://github.com/mrzimu/pybes3},
   note    = {Institute of High Energy Physics, Chinese Academy of Sciences},
   license = {MIT}
 }
 ```
 
-Replace `X.Y.Z` with the version you used; `python -c "import pybes3; print(pybes3.__version__)"` prints the installed version, which matches the git tag of the release.
+Replace `X.Y.Z` with the version you used and `YYYY-MM-DD` with its release date, the `date-released` field of that version in `CITATION.cff`; `python -c "import pybes3; print(pybes3.__version__)"` prints the installed version, which matches the git tag of the release.
 
 ### Plain text
 
